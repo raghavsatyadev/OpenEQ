@@ -36,6 +36,7 @@ fun OpenEqApp(
       OpenEqShellActions(
         onThemeChange = controller::setTheme,
         onCompleteOnboarding = controller::completeOnboarding,
+        onExperienceLevel = controller::setExperienceLevel,
         onRerunOnboarding = controller::rerunOnboarding,
         onSelectDestination = controller::setDestination,
         onSelectSection = controller::setStudioSection,
@@ -93,6 +94,9 @@ fun OpenEqApp(
         onToggleFavorite = controller::toggleFavorite,
         onDeleteProfile = controller::deleteSavedProfile,
         onSelectIem = controller::selectIem,
+        onOpenIemPicker = controller::openIemPicker,
+        onDismissIemPicker = controller::dismissIemPicker,
+        onIemNotListed = controller::markIemNotListed,
         onSelectTarget = controller::selectTarget,
         onDeleteCurve = controller::deleteImportedCurve,
         onRetryStorage = controller::retryOpenStorage,

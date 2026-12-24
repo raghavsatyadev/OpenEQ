@@ -8,6 +8,7 @@ import io.github.raghavsatyadev.openeq.ai.toAiConfig
 import io.github.raghavsatyadev.openeq.ai.toEntity
 import io.github.raghavsatyadev.openeq.audio.AudioSource
 import io.github.raghavsatyadev.openeq.audio.WavClip
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.data.ProfileSource
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
@@ -50,12 +51,16 @@ class StudioController(
         theme = services.prefs.theme.value,
         onboardingComplete = services.prefs.onboardingComplete.value,
         normalization = services.prefs.normalization.value,
+        storedLevel = services.prefs.experienceLevel.value,
+        studioSection = (services.prefs.experienceLevel.value ?: ExperienceLevel.DEFAULT).sections.first(),
       ),
     )
   val state: StateFlow<StudioUiState> = _state.asStateFlow()
 
   private val hardware =
     StudioHardwareBridge(services, scope, _state, ::syncAudioEq, ::resetEqFlat, ::toast)
+
+  private val iemChoice = IemChoiceBridge(services, _state, ::solveAutoEq)
 
   private var autoEqJob: Job? = null
   private var tasteJob: Job? = null
@@ -65,6 +70,8 @@ class StudioController(
     scope.launch { services.prefs.theme.collect { t -> _state.update { it.copy(theme = t) } } }
     scope.launch { services.prefs.onboardingComplete.collect { done -> _state.update { it.copy(onboardingComplete = done) } } }
     scope.launch { services.prefs.normalization.collect { n -> _state.update { it.copy(normalization = n) } } }
+    scope.launch { services.prefs.selectedIem.collect { v -> _state.update { it.copy(chosenIem = v) } } }
+    scope.launch { services.prefs.deviceIems.collect { v -> _state.update { it.copy(deviceIems = v) } } }
     scope.launch { services.audio.state.collect { a -> _state.update { it.copy(audioState = a) } } }
     scope.launch { services.link.finder.state.collect { scan -> _state.update { it.copy(deviceScan = scan) } } }
     scope.launch { services.repository.storage.collect { st -> _state.update { it.copy(storageState = st) } } }
@@ -84,6 +91,7 @@ class StudioController(
     }
     scope.launch {
       services.link.state.collect { link ->
+        val previousKey = _state.value.connectedSession?.device?.key
         val pulledBands = (link as? HardwareLinkState.Connected)?.session?.bands
         val pulledPreamp = (link as? HardwareLinkState.Connected)?.session?.preamp
         _state.update { cur ->
@@ -107,6 +115,9 @@ class StudioController(
             }
           next.copy(safety = recomputeSafety(next))
         }
+        val session = _state.value.connectedSession
+        if (session == null) iemChoice.onDeviceUnlinked()
+        else if (session.device.key != previousKey) iemChoice.onDeviceLinked(session)
         syncAudioEq()
       }
     }
@@ -117,7 +128,17 @@ class StudioController(
   }
 
   fun setTheme(mode: AppThemeMode) = services.prefs.setTheme(mode)
-  fun completeOnboarding() = services.prefs.setOnboardingComplete(true)
+  fun completeOnboarding(level: ExperienceLevel?) {
+    level?.let(::setExperienceLevel)
+    services.prefs.setOnboardingComplete(true)
+  }
+
+  /** Opens the level's own section, so the change is visible right away. */
+  fun setExperienceLevel(level: ExperienceLevel) {
+    services.prefs.setExperienceLevel(level)
+    _state.update { it.copy(storedLevel = level, studioSection = level.sections.first()) }
+  }
+
   fun rerunOnboarding() = services.prefs.setOnboardingComplete(false)
   fun setDestination(dest: MainDestination) = _state.update { it.copy(activeDestination = dest) }
   fun setStudioSection(section: StudioSection) = _state.update { it.copy(studioSection = section) }
@@ -126,10 +147,10 @@ class StudioController(
   fun closeExportModal() = _state.update { it.copy(exportModalProfile = null) }
   fun setImportDialog(open: Boolean) = _state.update { it.copy(importDialogOpen = open) }
 
-  fun selectIem(curve: FrCurve) {
-    services.prefs.setSelectedIem(curve.displayName)
-    _state.update { it.copy(selectedIem = curve) }
-  }
+  fun selectIem(curve: FrCurve) = iemChoice.select(curve)
+  fun openIemPicker() = iemChoice.open(IemPickerReason.Change)
+  fun dismissIemPicker() = iemChoice.dismiss()
+  fun markIemNotListed() = iemChoice.markNotListed()
 
   fun selectTarget(curve: FrCurve) {
     services.prefs.setSelectedTarget(curve.name)
@@ -230,7 +251,7 @@ class StudioController(
           withContext(Dispatchers.Default) {
             services.tasteTuner.generate(
               prompt = prompt,
-              iemName = cur.selectedIem.displayName,
+              iemName = cur.confirmedIem?.displayName,
               config = cur.aiConfig,
               constraints = session?.constraints,
               experimentalDevice = session?.experimental == true,
@@ -275,7 +296,9 @@ class StudioController(
 
   fun updateAutoEqConfig(config: AutoEqConfig) = _state.update { it.copy(autoEqConfig = config) }
 
-  fun runAutoEq() {
+  fun runAutoEq() = iemChoice.runAutoEq()
+
+  private fun solveAutoEq() {
     autoEqJob?.cancel()
     autoEqJob =
       scope.launch {
@@ -381,7 +404,7 @@ class StudioController(
     val profileToSave = cur.currentProfile.copy(name = finalName)
     val source = if (cur.activeTastePresetId != null) ProfileSource.Taste else ProfileSource.Manual
     scope.launch {
-      runCatching { services.repository.saveProfile(profileToSave, source, cur.selectedIem.displayName, cur.selectedTarget.name) }
+      runCatching { services.repository.saveProfile(profileToSave, source, cur.confirmedIem?.displayName, cur.selectedTarget.name) }
         .onSuccess { toast("Saved \"$finalName\"") }
         .onFailure { toast(it.message ?: "Could not save profile") }
     }
@@ -438,6 +461,7 @@ class StudioController(
           autoPreamp = shouldAutoPreamp,
           selectedBandIndex = safeBands.indices.firstOrNull(),
           activeDestination = MainDestination.STUDIO,
+          iemPicker = null,
         )
       next.copy(safety = recomputeSafety(next))
     }

@@ -45,12 +45,14 @@ import io.github.raghavsatyadev.openeq.ai.AiConfig
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.RemoteAiProvider
 import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
 /**
  * Settings screen following the AppKit M3E Suite Contract order:
  * 1. Appearance (ExpressiveThemeSwitchRow, Light/Dark only)
+ *    and experience level (which Studio tools are shown)
  * 2. AI Taste Engine (On-device AICore + optional encrypted BYOK/Ollama)
  * 3. Re-run Setup Guide
  * 4. Diagnostics & Logs (AppKit DiagnosticsSettingsSection)
@@ -67,6 +69,8 @@ fun SettingsScreen(
   onSaveAiConfig: (AiConfig) -> Unit,
   onRerunOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
+  level: ExperienceLevel = ExperienceLevel.DEFAULT,
+  onLevelChange: (ExperienceLevel) -> Unit = {},
   updates: AppUpdates = LocalAppUpdates.current,
 ) {
   val scheme = MaterialTheme.colorScheme
@@ -89,6 +93,18 @@ fun SettingsScreen(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
           ExpressiveThemeSwitchRow(mode = theme, onModeChange = onThemeChange)
+        }
+      }
+
+      Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text("Experience level", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+          FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ExperienceLevel.entries.forEach { option ->
+              FilterChip(selected = level == option, onClick = { onLevelChange(option) }, label = { Text(option.label) })
+            }
+          }
+          Text(level.summary, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
       }
 

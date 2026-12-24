@@ -62,6 +62,7 @@ import io.github.raghavsatyadev.openeq.ui.components.DangerousPushDialog
 import io.github.raghavsatyadev.openeq.ui.components.DeviceLinkPill
 import io.github.raghavsatyadev.openeq.ui.devices.DevicesScreen
 import io.github.raghavsatyadev.openeq.ui.library.ExportProfileDialog
+import io.github.raghavsatyadev.openeq.ui.library.IemPickerDialog
 import io.github.raghavsatyadev.openeq.ui.library.ImportContentDialog
 import io.github.raghavsatyadev.openeq.ui.library.LibraryScreen
 import io.github.raghavsatyadev.openeq.ui.onboarding.OpenEqOnboardingScreen
@@ -167,6 +168,8 @@ fun OpenEqShell(
             onSaveProfile = { saveNameDialogOpen = true },
             onOpenExport = latestActions.onOpenExport,
             onPushToDevice = latestActions.onPush,
+            onOpenImport = { latestActions.onSetImportDialog(true) },
+            onChangeIem = latestActions.onOpenIemPicker,
           )
         }
         entry<DevicesRoute>(metadata = NavTransitions.TabMetadata) {
@@ -191,6 +194,8 @@ fun OpenEqShell(
             onResetFlat = latestActions.onResetDeviceFlat,
             onSelectSlot = latestActions.onSelectSlot,
             onUpdateExtra = latestActions.onUpdateExtra,
+            confirmedIem = latestState.confirmedIem,
+            onChangeIem = latestActions.onOpenIemPicker,
           )
         }
         entry<LibraryRoute>(metadata = NavTransitions.TabMetadata) {
@@ -224,6 +229,8 @@ fun OpenEqShell(
             onThemeChange = latestActions.onThemeChange,
             onSaveAiConfig = latestActions.onSaveAiConfig,
             onRerunOnboarding = latestActions.onRerunOnboarding,
+            level = latestState.level,
+            onLevelChange = latestActions.onExperienceLevel,
           )
         }
       }
@@ -243,6 +250,7 @@ fun OpenEqShell(
         OpenEqOnboardingScreen(
           theme = state.theme,
           onThemeChange = actions.onThemeChange,
+          initialLevel = state.storedLevel,
           onComplete = actions.onCompleteOnboarding,
         )
       }
@@ -304,6 +312,19 @@ fun OpenEqShell(
       onCopy = hooks.copyToClipboard,
       onSaveFile = actions.onSaveExportFile,
       onDismiss = actions.onCloseExport,
+    )
+  }
+
+  // Steps aside for the import dialog and returns if no measurement was imported.
+  state.iemPicker?.takeIf { state.onboardingComplete && !state.importDialogOpen }?.let { request ->
+    IemPickerDialog(
+      request = request,
+      curves = state.libraryCurves,
+      current = state.confirmedIem,
+      onSelect = actions.onSelectIem,
+      onImport = { actions.onSetImportDialog(true) },
+      onNotListed = actions.onIemNotListed,
+      onDismiss = actions.onDismissIemPicker,
     )
   }
 

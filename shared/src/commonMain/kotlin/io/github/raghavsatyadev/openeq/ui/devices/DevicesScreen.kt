@@ -48,6 +48,8 @@ import io.github.raghavsatyadev.openeq.device.HardwareLinkState
 import io.github.raghavsatyadev.openeq.device.transport.TransportStatus
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.studio.LabeledSlider
+import io.github.raghavsatyadev.openeq.dsp.FrCurve
+import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
@@ -55,7 +57,7 @@ import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
 
 /**
  * Hardware Linking & DAC Controls screen: USB HID, USB Serial, Bluetooth SPP/BLE, and Network.
- * Includes safety badges (Experimental, Write-only) and 1-tap Restore Original / Reset Flat.
+ * Includes safety badges (Experimental, Write-only) and 1-tap Restore Original / Clear EQ.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,6 +83,8 @@ fun DevicesScreen(
   onSelectSlot: (Int) -> Unit,
   onUpdateExtra: (ExtraChange) -> Unit,
   modifier: Modifier = Modifier,
+  confirmedIem: FrCurve? = null,
+  onChangeIem: () -> Unit = {},
 ) {
   val scheme = MaterialTheme.colorScheme
   var networkIp by remember { mutableStateOf("") }
@@ -112,6 +116,8 @@ fun DevicesScreen(
         onResetFlat = onResetFlat,
         onSelectSlot = onSelectSlot,
         onDisconnect = onDisconnect,
+        confirmedIem = confirmedIem,
+        onChangeIem = onChangeIem,
       )
       if (session.extrasSupport.any) {
         HardwareControlsCard(session = session, onUpdateExtra = onUpdateExtra)
@@ -281,6 +287,8 @@ private fun ConnectedDeviceCard(
   onResetFlat: () -> Unit,
   onSelectSlot: (Int) -> Unit,
   onDisconnect: () -> Unit,
+  confirmedIem: FrCurve?,
+  onChangeIem: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
   Surface(shape = RoundedCornerShape(28.dp), color = OpenEqAccents.linkedContainer(darkTheme)) {
@@ -310,6 +318,8 @@ private fun ConnectedDeviceCard(
           Text("Unlink", maxLines = 1, softWrap = false)
         }
       }
+
+      CurrentIemRow(confirmedIem, onChangeIem)
 
       if (session.slots.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -343,7 +353,7 @@ private fun ConnectedDeviceCard(
             Text("Restore Backup", maxLines = 1, softWrap = false)
           }
         }
-        OutlinedButton(onClick = onResetFlat, enabled = busyAction == null) { Text("Flat", maxLines = 1, softWrap = false) }
+        OutlinedButton(onClick = onResetFlat, enabled = busyAction == null) { Text("Clear EQ", maxLines = 1, softWrap = false) }
       }
     }
   }

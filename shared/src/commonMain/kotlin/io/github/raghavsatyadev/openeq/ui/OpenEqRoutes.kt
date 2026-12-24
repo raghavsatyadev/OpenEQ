@@ -5,6 +5,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.openeq.ai.AiConfig
 import io.github.raghavsatyadev.openeq.ai.TastePreset
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
 import io.github.raghavsatyadev.openeq.device.ExtraChange
@@ -54,7 +55,8 @@ internal fun NavKey?.toDestination(): MainDestination =
 
 data class OpenEqShellActions(
   val onThemeChange: (AppThemeMode) -> Unit = {},
-  val onCompleteOnboarding: () -> Unit = {},
+  val onCompleteOnboarding: (ExperienceLevel?) -> Unit = {},
+  val onExperienceLevel: (ExperienceLevel) -> Unit = {},
   val onRerunOnboarding: () -> Unit = {},
   val onSelectDestination: (MainDestination) -> Unit = {},
   val onSelectSection: (StudioSection) -> Unit = {},
@@ -96,6 +98,9 @@ data class OpenEqShellActions(
   val onToggleFavorite: (Long, Boolean) -> Unit = { _, _ -> },
   val onDeleteProfile: (Long) -> Unit = {},
   val onSelectIem: (FrCurve) -> Unit = {},
+  val onOpenIemPicker: () -> Unit = {},
+  val onDismissIemPicker: () -> Unit = {},
+  val onIemNotListed: () -> Unit = {},
   val onSelectTarget: (FrCurve) -> Unit = {},
   val onDeleteCurve: (Long) -> Unit = {},
   val onRetryStorage: () -> Unit = {},

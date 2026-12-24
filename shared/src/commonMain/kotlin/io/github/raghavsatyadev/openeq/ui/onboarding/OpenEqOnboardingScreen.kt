@@ -1,32 +1,44 @@
 package io.github.raghavsatyadev.openeq.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowState
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingJourneyGraph
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.appkit.onboarding.WaveMotionGraphic
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
-/** 3-step Material 3 Expressive onboarding powered by AppKit's [OnboardingFlowScaffold]. */
+private const val LEVEL_STEP = "experience"
+
+/** 4-step Material 3 Expressive onboarding powered by AppKit's [OnboardingFlowScaffold]. */
 @Composable
 fun OpenEqOnboardingScreen(
   theme: AppThemeMode,
   onThemeChange: (AppThemeMode) -> Unit,
-  onComplete: () -> Unit,
+  onComplete: (ExperienceLevel?) -> Unit,
   modifier: Modifier = Modifier,
+  initialLevel: ExperienceLevel? = null,
 ) {
+  val latestOnComplete by rememberUpdatedState(onComplete)
   val flowState =
-    remember(onComplete) {
+    remember {
       OnboardingFlowState(
+        initialAnswers =
+          OnboardingAnswers().let { if (initialLevel == null) it else it.withOption(LEVEL_STEP, initialLevel.name) },
         graph =
           OnboardingJourneyGraph {
             listOf(
@@ -42,6 +54,18 @@ fun OpenEqOnboardingScreen(
                     "Import & export EqualizerAPO, Wavelet, Poweramp, and QR links",
                   ),
                 media = OnboardingMedia.Graphic { m -> WaveMotionGraphic(modifier = m) },
+              ),
+              OnboardingStep.ChoiceStep(
+                id = LEVEL_STEP,
+                eyebrow = "YOUR EXPERIENCE",
+                title = "How well do you know EQ?",
+                subtitle = "This decides which tools you see first. You can change it any time in Settings.",
+                options =
+                  listOf(
+                    OnboardingOption(ExperienceLevel.BEGINNER.name, "Complete newbie", ExperienceLevel.BEGINNER.summary, OpenEqIcons.AutoAwesome),
+                    OnboardingOption(ExperienceLevel.INTERMEDIATE.name, "Slightly knowledgeable", ExperienceLevel.INTERMEDIATE.summary, OpenEqIcons.Star),
+                    OnboardingOption(ExperienceLevel.ADVANCED.name, "Highly knowledgeable", ExperienceLevel.ADVANCED.summary, OpenEqIcons.GraphicEq),
+                  ),
               ),
               OnboardingStep.WalkthroughStep(
                 id = "linking",
@@ -72,14 +96,14 @@ fun OpenEqOnboardingScreen(
               ),
             )
           },
-        onComplete = { onComplete() },
+        onComplete = { answers -> latestOnComplete(ExperienceLevel.fromStorage(answers.selectedOption(LEVEL_STEP))) },
       )
     }
 
   OnboardingFlowScaffold(
     state = flowState,
     modifier = modifier,
-    onSkip = onComplete,
+    onSkip = { latestOnComplete(ExperienceLevel.fromStorage(flowState.answers.selectedOption(LEVEL_STEP))) },
     topBarTrailing = {
       ExpressiveThemeToggleButton(mode = theme, onModeChange = onThemeChange)
     },

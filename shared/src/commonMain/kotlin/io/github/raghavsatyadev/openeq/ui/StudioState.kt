@@ -6,6 +6,7 @@ import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
 import io.github.raghavsatyadev.openeq.audio.AudioDemoState
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.data.LibraryCurve
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.data.StorageState
@@ -32,6 +33,15 @@ enum class StudioSection(val label: String) {
   AUTO_EQ("AutoEQ"),
 }
 
+/** Studio sections a level can open, in tab order. */
+val ExperienceLevel.sections: List<StudioSection>
+  get() =
+    when (this) {
+      ExperienceLevel.BEGINNER -> listOf(StudioSection.AI_TASTE)
+      ExperienceLevel.INTERMEDIATE -> listOf(StudioSection.EASY_EQ, StudioSection.AI_TASTE)
+      ExperienceLevel.ADVANCED -> StudioSection.entries
+    }
+
 enum class MainDestination(val label: String) {
   STUDIO("Studio"),
   DEVICES("Devices"),
@@ -56,9 +66,14 @@ data class PendingPushConfirmation(
 data class StudioUiState(
   val theme: AppThemeMode = AppThemeMode.LIGHT,
   val onboardingComplete: Boolean = false,
+  val storedLevel: ExperienceLevel? = null,
   val activeDestination: MainDestination = MainDestination.STUDIO,
   val studioSection: StudioSection = StudioSection.PEQ,
   val selectedIem: FrCurve = StarterLibrary.iems.first(),
+  /** Last IEM the user picked anywhere, and the one picked per DAC key. */
+  val chosenIem: String? = null,
+  val deviceIems: Map<String, String> = emptyMap(),
+  val iemPicker: IemPickerRequest? = null,
   val selectedTarget: FrCurve = StarterLibrary.harmanInEar,
   val targetAdjustment: TargetAdjustment = TargetAdjustment(),
   val normalization: Normalization = Normalization(),
@@ -110,6 +125,17 @@ data class StudioUiState(
         is HardwareLinkState.Busy -> s.session
         else -> null
       }
+
+  val level: ExperienceLevel
+    get() = storedLevel ?: ExperienceLevel.DEFAULT
+
+  /** The selected IEM, only when the user picked it for the linked DAC (or, with none linked, at all). */
+  val confirmedIem: FrCurve?
+    get() {
+      val session = connectedSession
+      val picked = if (session != null) deviceIems[session.device.key] else chosenIem
+      return selectedIem.takeIf { it.displayName == picked }
+    }
 
   val isDeviceBusy: Boolean
     get() = linkState is HardwareLinkState.Busy || linkState is HardwareLinkState.Connecting

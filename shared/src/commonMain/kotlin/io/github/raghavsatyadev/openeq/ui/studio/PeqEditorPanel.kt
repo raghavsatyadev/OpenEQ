@@ -210,7 +210,7 @@ fun PeqEditorPanel(
           FilledTonalButton(onClick = onResetFlat) {
             Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Reset Flat", maxLines = 1, softWrap = false)
+            Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }
       }
@@ -263,7 +263,7 @@ fun EasyEqPanel(
 
 @Composable
 fun AutoEqPanel(
-  iem: FrCurve,
+  iem: FrCurve?,
   target: FrCurve,
   targetAdjustment: TargetAdjustment,
   config: AutoEqConfig,
@@ -277,9 +277,9 @@ fun AutoEqPanel(
   val scheme = MaterialTheme.colorScheme
   Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text("AutoEQ Target Matcher", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      Text("AutoEQ: flatten my IEM to a target", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
       Text(
-        text = "Fit ${iem.displayName} → ${target.name}",
+        text = iem?.let { "Fit ${it.displayName} → ${target.name}" } ?: "You will be asked which IEM you use, then it is fitted to ${target.name}",
         style = MaterialTheme.typography.bodySmall,
         color = scheme.onSurfaceVariant,
       )

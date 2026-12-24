@@ -268,7 +268,7 @@ internal class StudioHardwareBridge(
               snapshotBands = flat,
               snapshotPreamp = 0.0,
               syncStudioOnConfirm = true,
-              doneMessage = "Device slot reset to flat",
+              doneMessage = "Device EQ cleared (0 dB)",
             ),
         )
       }
@@ -278,7 +278,7 @@ internal class StudioHardwareBridge(
       when (val r = services.link.resetFlat()) {
         is DeviceResult.Done -> {
           onResetFlat()
-          onToast(r.warnings.firstOrNull() ?: "Device slot reset to flat")
+          onToast(r.warnings.firstOrNull() ?: "Device EQ cleared (0 dB)")
         }
         is DeviceResult.Failed -> onToast(r.message)
       }

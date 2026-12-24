@@ -7,6 +7,9 @@ import io.github.raghavsatyadev.openeq.dsp.NormalizeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 /** Small app settings. Profiles and curves live in the encrypted database, never here. */
 class OpenEqPrefs(
@@ -30,6 +33,17 @@ class OpenEqPrefs(
     _onboardingComplete.value = complete
   }
 
+  private val _experienceLevel =
+    MutableStateFlow(ExperienceLevel.fromStorage(settings.getStringOrNull(EXPERIENCE)))
+
+  /** Null until the user answers in onboarding or Settings. */
+  val experienceLevel: StateFlow<ExperienceLevel?> = _experienceLevel.asStateFlow()
+
+  fun setExperienceLevel(level: ExperienceLevel) {
+    settings.putString(EXPERIENCE, level.name)
+    _experienceLevel.value = level
+  }
+
   private val _normalization = MutableStateFlow(readNormalization())
   val normalization: StateFlow<Normalization> = _normalization.asStateFlow()
 
@@ -46,6 +60,20 @@ class OpenEqPrefs(
   val selectedIem: StateFlow<String?> = _selectedIem.asStateFlow()
 
   fun setSelectedIem(name: String?) = putOrRemove(SELECTED_IEM, name, _selectedIem)
+
+  private val _deviceIems =
+    MutableStateFlow(
+      runCatching { Json.decodeFromString(iemMap, settings.getString(DEVICE_IEMS, "{}")) }.getOrDefault(emptyMap()),
+    )
+
+  /** IEM display name per DAC key; an empty name means the user said theirs is not listed. */
+  val deviceIems: StateFlow<Map<String, String>> = _deviceIems.asStateFlow()
+
+  fun setDeviceIem(deviceKey: String, iem: String) {
+    val next = _deviceIems.value + (deviceKey to iem)
+    settings.putString(DEVICE_IEMS, Json.encodeToString(iemMap, next))
+    _deviceIems.value = next
+  }
 
   private val _selectedTarget = MutableStateFlow(settings.getStringOrNull(SELECTED_TARGET))
   val selectedTarget: StateFlow<String?> = _selectedTarget.asStateFlow()
@@ -72,6 +100,9 @@ class OpenEqPrefs(
   }
 
   private companion object {
+    val iemMap = MapSerializer(String.serializer(), String.serializer())
+    const val EXPERIENCE = "experience_level"
+    const val DEVICE_IEMS = "device_iems"
     const val THEME = "theme_mode"
     const val ONBOARDING = "onboarding_complete"
     const val NORMALIZE_MODE = "graph_normalize_mode"

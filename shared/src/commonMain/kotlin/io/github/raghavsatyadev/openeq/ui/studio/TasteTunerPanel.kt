@@ -45,6 +45,7 @@ import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
+import io.github.raghavsatyadev.openeq.ui.components.ResponseMiniChart
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -206,6 +207,10 @@ fun TasteTunerPanel(
                 text = preset.summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (active) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+              )
+              ResponseMiniChart(
+                bands = preset.bands,
+                labelColor = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
               )
               if (preset.safety.hasWarnings) {
                 Text(

@@ -1,0 +1,117 @@
+package io.github.raghavsatyadev.openeq.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
+import io.github.raghavsatyadev.openeq.dsp.BiquadMath
+import io.github.raghavsatyadev.openeq.dsp.EqBand
+import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+
+/** Fixed scale, so two charts can be compared by eye. */
+private const val RANGE_DB = 12.0
+
+/** Read-only picture of what an EQ does: above the line is louder, below is quieter. */
+@Composable
+fun ResponseMiniChart(
+  bands: List<EqBand>,
+  modifier: Modifier = Modifier,
+  chartHeight: Dp = 56.dp,
+  lineColor: Color = MaterialTheme.colorScheme.primary,
+  labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+  val response = remember(bands) { BiquadMath.response(bands, BiquadMath.logGrid(count = 96)) }
+  val description =
+    remember(response) {
+      val third = response.size / 3
+      fun change(from: Int, to: Int): String {
+        val db = roundTo(response.slice(from until to).average(), 1)
+        return if (db > 0) "+$db dB" else "$db dB"
+      }
+      "EQ shape: bass ${change(0, third)}, mids ${change(third, third * 2)}, treble ${change(third * 2, response.size)}"
+    }
+  Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description }) {
+    Canvas(Modifier.fillMaxWidth().height(chartHeight)) {
+      fun y(db: Double) = (size.height * (0.5 - db.coerceIn(-RANGE_DB, RANGE_DB) / (2 * RANGE_DB))).toFloat()
+      drawLine(labelColor.copy(alpha = 0.4f), Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
+      val line = Path()
+      response.forEachIndexed { i, db ->
+        val x = size.width * i / (response.size - 1)
+        if (i == 0) line.moveTo(x, y(db)) else line.lineTo(x, y(db))
+      }
+      val fill =
+        Path().apply {
+          addPath(line)
+          lineTo(size.width, y(0.0))
+          lineTo(0f, y(0.0))
+          close()
+        }
+      drawPath(fill, lineColor.copy(alpha = 0.18f))
+      drawPath(line, lineColor, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+      listOf("Bass", "Mids", "Treble").forEach {
+        Text(it, style = MaterialTheme.typography.labelSmall, color = labelColor)
+      }
+    }
+  }
+}
+
+/** Beginner graph: one chart of the current sound, without curves or controls. */
+@Composable
+fun CurrentSoundCard(
+  name: String,
+  bands: List<EqBand>,
+  modifier: Modifier = Modifier,
+) {
+  Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text("Your sound: $name", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+      Text(
+        "Above the line is louder, below is quieter.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      ResponseMiniChart(bands, chartHeight = 140.dp)
+    }
+  }
+}
+
+@Preview(name = "Current Sound Light", widthDp = 412)
+@Composable
+private fun CurrentSoundLightPreview() = SoundPreview(dark = false)
+
+@Preview(name = "Current Sound Dark", widthDp = 412)
+@Composable
+private fun CurrentSoundDarkPreview() = SoundPreview(dark = true)
+
+@Composable
+private fun SoundPreview(dark: Boolean) =
+  OpenEqPreview(dark = dark) {
+    val preset = OfflineTasteEngine.generate("more bass, less details").presets[1]
+    CurrentSoundCard(preset.title, preset.bands)
+  }

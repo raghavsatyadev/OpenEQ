@@ -35,6 +35,10 @@ import io.github.raghavsatyadev.openeq.ui.StudioSection
 import io.github.raghavsatyadev.openeq.ui.StudioUiState
 import io.github.raghavsatyadev.openeq.ui.components.FrequencyGraphCard
 import io.github.raghavsatyadev.openeq.ui.components.SafetyBanner
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
+import io.github.raghavsatyadev.openeq.ui.components.CurrentSoundCard
+import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
+import io.github.raghavsatyadev.openeq.ui.sections
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -78,6 +82,8 @@ fun StudioScreen(
   onOpenExport: () -> Unit,
   onPushToDevice: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenImport: () -> Unit = {},
+  onChangeIem: () -> Unit = {},
 ) {
   val dark = state.theme.isDark
   val session = state.connectedSession
@@ -88,8 +94,12 @@ fun StudioScreen(
   val maxQ = session?.constraints?.maxQ ?: 15.0
   val sendsPreamp = session?.sendsPreamp ?: true
 
+  val beginner = state.level == ExperienceLevel.BEGINNER
+  val sections = state.level.sections
+
   val graphHero: @Composable (Boolean) -> Unit = { compact ->
-    FrequencyGraphCard(
+    if (beginner) CurrentSoundCard(state.profileName, state.bands)
+    else FrequencyGraphCard(
       iem = state.selectedIem,
       target = state.selectedTarget,
       targetAdjustment = state.targetAdjustment,
@@ -153,6 +163,11 @@ fun StudioScreen(
           Spacer(Modifier.width(ButtonDefaults.IconSpacing))
           Text("Save", maxLines = 1, softWrap = false)
         }
+        FilledTonalButton(onClick = onOpenImport, contentPadding = actionPadding) {
+          Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text(if (beginner) "Import EQ profile" else "Import", maxLines = 1, softWrap = false)
+        }
         FilledTonalButton(onClick = onOpenExport, contentPadding = actionPadding) {
           Icon(OpenEqIcons.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
           Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -160,14 +175,18 @@ fun StudioScreen(
         }
       }
 
-      SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        StudioSection.entries.forEachIndexed { idx, sec ->
-          SegmentedButton(
-            selected = state.studioSection == sec,
-            onClick = { onSelectSection(sec) },
-            shape = SegmentedButtonDefaults.itemShape(index = idx, count = StudioSection.entries.size),
-          ) {
-            Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+      CurrentIemRow(state.confirmedIem, onChangeIem)
+
+      if (sections.size > 1) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+          sections.forEachIndexed { idx, sec ->
+            SegmentedButton(
+              selected = state.studioSection == sec,
+              onClick = { onSelectSection(sec) },
+              shape = SegmentedButtonDefaults.itemShape(index = idx, count = sections.size),
+            ) {
+              Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
           }
         }
       }
@@ -215,7 +234,7 @@ fun StudioScreen(
           )
         StudioSection.AUTO_EQ ->
           AutoEqPanel(
-            iem = state.selectedIem,
+            iem = state.confirmedIem,
             target = state.selectedTarget,
             targetAdjustment = state.targetAdjustment,
             config = state.autoEqConfig,
@@ -264,6 +283,47 @@ private fun StudioPhonePreview() =
   OpenEqPreview(dark = false) {
     StudioScreen(
       state = StudioUiState(),
+      canPickWav = true,
+      onSelectSection = {},
+      onSelectBand = {},
+      onDragBand = { _, _, _ -> },
+      onUpdateBand = { _, _ -> },
+      onAddBand = {},
+      onRemoveBand = {},
+      onAutoPreamp = {},
+      onPreamp = {},
+      onApplySafePreamp = {},
+      onResetFlat = {},
+      onUpdateEasyEq = {},
+      onTastePrompt = {},
+      onGenerateTaste = {},
+      onSelectTastePreset = {},
+      onOpenAiSettings = {},
+      onTargetAdjustment = {},
+      onAutoEqConfig = {},
+      onRunAutoEq = {},
+      onToggleOverlay = { _, _, _, _, _ -> },
+      onTogglePink = {},
+      onToggleTone = {},
+      onToggleSweep = {},
+      onToggleTrack = {},
+      onPickWav = {},
+      onToneHz = {},
+      onDemoEqEnabled = {},
+      onDemoVolume = {},
+      onStopDemo = {},
+      onSaveProfile = {},
+      onOpenExport = {},
+      onPushToDevice = {},
+    )
+  }
+
+@Preview(name = "Studio Beginner Light", widthDp = 412, heightDp = 880)
+@Composable
+private fun StudioBeginnerPreview() =
+  OpenEqPreview(dark = false) {
+    StudioScreen(
+      state = StudioUiState(storedLevel = ExperienceLevel.BEGINNER, studioSection = StudioSection.AI_TASTE),
       canPickWav = true,
       onSelectSection = {},
       onSelectBand = {},

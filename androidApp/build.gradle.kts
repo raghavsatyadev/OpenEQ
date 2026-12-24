@@ -4,6 +4,7 @@ plugins {
   alias(appkit.plugins.android.application)
   alias(appkit.plugins.compose.multiplatform)
   alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.baselineprofile)
 }
 
 kotlin { jvmToolchain(21) }
@@ -29,6 +30,8 @@ android {
     }
     create("Git") {
       dimension = "isPlayStoreVersion"
+      // :baselineprofile only has Prod and Dev; both builds share one profile.
+      matchingFallbacks += "Prod"
       applicationId = libs.versions.appId.get()
       resValue("string", "app_name", libs.versions.appName.get())
     }
@@ -84,11 +87,19 @@ androidComponents {
     if (
       (variant.flavorName == "Dev" && variant.buildType != "debug") ||
         (variant.flavorName == "Prod" && variant.buildType == "debug") ||
-        (variant.flavorName == "Git" && variant.buildType == "debug")
+        (variant.flavorName == "Git" && variant.buildType != "release")
     ) {
       variant.enable = false
     }
   }
+}
+
+// One profile for every flavor, committed under src/main/generated/baselineProfiles by CI.
+baselineProfile {
+  automaticGenerationDuringBuild = false
+  saveInSrc = true
+  mergeIntoMain = true
+  dexLayoutOptimization = true
 }
 
 dependencies {
@@ -96,6 +107,8 @@ dependencies {
   implementation(appkit.androidx.activity.compose)
   implementation(appkit.androidx.core.ktx)
   implementation(appkit.androidx.splashscreen)
+  implementation(appkit.androidx.profileinstaller)
+  "baselineProfile"(projects.baselineprofile)
   implementation(appkit.bundles.compose.mp)
   implementation(appkit.bundles.lifecycle.mp)
   implementation(appkit.bundles.navigation.mp)

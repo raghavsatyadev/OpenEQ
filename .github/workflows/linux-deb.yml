@@ -1,0 +1,46 @@
+name: Linux .deb
+
+# Manual, or called by release.yml on a version tag. Also runs locally with act:
+# `act workflow_dispatch -W .github/workflows/linux-deb.yml --artifact-server-path <dir>` (Docker).
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # shared has an Android target, so Gradle needs an SDK even for the desktop app.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platforms;android-37.2 build-tools;37.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Packaging tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot binutils
+
+      # act copies the files from Windows, which has no executable bit.
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build the .deb
+        run: ./gradlew :desktopApp:packageDeb --console=plain
+
+      - name: Upload the .deb
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deb
+          path: desktopApp/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error

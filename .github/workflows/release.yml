@@ -1,0 +1,75 @@
+name: Release
+
+# On a version tag (v*): builds every public download and publishes a GitHub release with them.
+# The Play Store .aab is not here; it is built locally.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  linux:
+    uses: ./.github/workflows/linux-deb.yml
+  android:
+    uses: ./.github/workflows/android-apk.yml
+    secrets: inherit
+
+  publish:
+    needs: [windows, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      # First: checkout empties the folder, so it would delete the downloaded builds.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Download builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+
+      - name: Name the files
+        run: |
+          set -euo pipefail
+          app="${GITHUB_REF_NAME#v}"
+          mkdir out
+          cp "$(ls artifacts/apk/*.apk | head -1)" "out/OpenEQ-v$app.apk"
+          cp "$(ls artifacts/msi/*.msi | head -1)" "out/OpenEQ-v$app.msi"
+          cp "$(ls artifacts/exe/*.exe | head -1)" "out/OpenEQ-v$app.exe"
+          cp "$(ls artifacts/deb/*.deb | head -1)" "out/OpenEQ-v$app-amd64.deb"
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          ls -l out
+
+      - name: Build release notes
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          {
+            if [ -n "$prev" ]; then
+              commits=$(git log "${prev}..HEAD" --no-merges --pretty=format:"- %s")
+            else
+              commits=$(git log --no-merges -n 20 --pretty=format:"- %s")
+            fi
+            if [ -n "$commits" ]; then
+              echo "## What's Changed"
+              echo ""
+              echo "$commits"
+              echo ""
+            fi
+            if [ -n "$prev" ]; then
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
+            else
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}"
+            fi
+          } > release-notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --notes-file release-notes.md --title "OpenEQ $GITHUB_REF_NAME"

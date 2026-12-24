@@ -38,3 +38,4 @@ rootProject.name = "OpenEQ"
 include(":shared")
 include(":androidApp")
 include(":desktopApp")
+include(":baselineprofile")

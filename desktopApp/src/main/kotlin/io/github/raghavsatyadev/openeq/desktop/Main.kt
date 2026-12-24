@@ -3,7 +3,12 @@ package io.github.raghavsatyadev.openeq.desktop
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
+import javax.imageio.ImageIO
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -93,9 +98,11 @@ fun main() {
   application(exitProcessOnExit = false) {
     val theme by services.prefs.theme.collectAsState()
     val show by shows.collectAsState()
+    val windowIcon = remember { appIcon() }
     Window(
       onCloseRequest = ::exitApplication,
       title = name,
+      icon = windowIcon,
       state = rememberWindowState(width = 1280.dp, height = 840.dp),
     ) {
       LaunchedEffect(Unit) { window.minimumSize = Dimension(900, 620) }
@@ -105,7 +112,7 @@ fun main() {
         window.requestFocus()
       }
       OpenEqTheme(mode = theme) {
-        AppWindowFrame(title = name, icon = null, dark = theme.isDark) {
+        AppWindowFrame(title = name, icon = windowIcon, dark = theme.isDark) {
           OpenEqApp(services = services, hooks = hooks, wrapTheme = false)
         }
       }
@@ -114,5 +121,10 @@ fun main() {
   runBlocking { withTimeoutOrNull(EXIT_WAIT_MS) { services.shutdown() } }
   exitProcess(0)
 }
+
+private fun appIcon(): Painter? =
+  Thread.currentThread().contextClassLoader.getResourceAsStream("app_icon.png")?.use { stream ->
+    ImageIO.read(stream)?.toComposeImageBitmap()?.let(::BitmapPainter)
+  }
 
 private const val EXIT_WAIT_MS = 10_000L

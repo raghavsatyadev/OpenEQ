@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <!-- Outer studio dial ring -->
+  <path
+    android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z"
+    android:strokeWidth="5"
+    android:strokeColor="#FFFFFF" />
+  <!-- Symmetric parametric EQ curve inside the dial -->
+  <path
+    android:pathData="M31,56 C37,56 38,40 46,40 C54,40 53,68 61,68 C69,68 70,51 77,51"
+    android:strokeWidth="4.5"
+    android:strokeColor="#FFFFFF"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+  <!-- 3 PEQ control nodes -->
+  <path
+    android:fillColor="#FFFFFF"
+    android:pathData="M46,35.5 a4.5,4.5 0 1,0 0.01,0 z" />
+  <path
+    android:fillColor="#FFFFFF"
+    android:pathData="M61,63.5 a4.5,4.5 0 1,0 0.01,0 z" />
+  <path
+    android:fillColor="#FFFFFF"
+    android:pathData="M71,48.5 a4,4 0 1,0 0.01,0 z" />
+</vector>

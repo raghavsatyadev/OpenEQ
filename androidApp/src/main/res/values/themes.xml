@@ -2,7 +2,7 @@
 <resources>
   <!-- Light canvas; values-night has the dark one. -->
   <color name="splash_background">#FBF8F4</color>
-  <color name="launcher_background">#C84B2A</color>
+  <color name="launcher_background">#191614</color>
 
   <!-- MainActivity's launch theme; installSplashScreen() swaps in postSplashScreenTheme. -->
   <style name="Theme.OpenEQ.Starting" parent="Theme.SplashScreen">

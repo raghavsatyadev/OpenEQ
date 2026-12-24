@@ -231,7 +231,6 @@ fun StudioScreen(
 
   BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val isWide = maxWidth >= 840.dp
-    val pinPhoneGraph = !isWide && maxHeight >= 600.dp
     if (isWide) {
       Row(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -244,23 +243,10 @@ fun StudioScreen(
         }
         controlsColumn(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()))
       }
-    } else if (pinPhoneGraph) {
-      // Pin the Frequency Graph & Safety banner at the top on portrait phones so sliders scroll underneath.
-      Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        graphHero(true)
-        SafetyBanner(state.safety, dark, onApplySafePreamp)
-        Column(
-          modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          controlsColumn(Modifier.fillMaxWidth())
-          demoCard()
-        }
-      }
     } else {
-      // Short landscape phones scroll everything together so sliders are never starved to 0 dp.
+      // Unified phone scroll: graph scrolls cleanly with the page so presets & sliders get full height.
       Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         graphHero(true)

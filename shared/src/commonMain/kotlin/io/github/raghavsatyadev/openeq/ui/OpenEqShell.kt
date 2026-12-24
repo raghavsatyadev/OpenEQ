@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.openeq.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Arrangement
@@ -77,36 +78,17 @@ fun OpenEqShell(
   actions: OpenEqShellActions,
   showDiagnosticsSection: Boolean = true,
 ) {
-  val backStack = rememberNavBackStack(OpenEqNavConfig, if (state.onboardingComplete) StudioRoute else OnboardingRoute)
+  val backStack = rememberNavBackStack(OpenEqNavConfig, StudioRoute)
   var saveNameDialogOpen by remember { mutableStateOf(false) }
-
-  // Sync onboarding toggle & programmatic navigation into the real Nav3 back stack.
-  LaunchedEffect(state.onboardingComplete) {
-    if (!state.onboardingComplete && backStack.lastOrNull() != OnboardingRoute) {
-      backStack.clear()
-      backStack.add(OnboardingRoute)
-    } else if (state.onboardingComplete && backStack.lastOrNull() == OnboardingRoute) {
-      backStack.clear()
-      backStack.add(StudioRoute)
-    }
-  }
 
   val navigateTo: (MainDestination) -> Unit = remember(backStack, actions) {
     { dest ->
       actions.onSelectDestination(dest)
       val route = dest.toRoute()
       if (backStack.lastOrNull() != route) {
-        if (route == StudioRoute) {
-          backStack.clear()
-          backStack.add(StudioRoute)
-        } else {
-          if (backStack.firstOrNull() != StudioRoute) {
-            backStack.clear()
-            backStack.add(StudioRoute)
-          }
-          backStack.remove(route)
-          backStack.add(route)
-        }
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        if (backStack.isEmpty()) backStack.add(StudioRoute)
+        if (route != StudioRoute) backStack.add(route)
       }
     }
   }
@@ -148,155 +130,161 @@ fun OpenEqShell(
   val provider =
     remember(showDiagnosticsSection) {
       entryProvider<NavKey> {
-        entry<OnboardingRoute> {
-          Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            OpenEqOnboardingScreen(
-              theme = latestState.theme,
-              onThemeChange = latestActions.onThemeChange,
-              onComplete = latestActions.onCompleteOnboarding,
-            )
-          }
+        entry<StudioRoute>(metadata = NavTransitions.TabMetadata) {
+          StudioScreen(
+            state = latestState,
+            canPickWav = latestHooks.pickWavFile != null,
+            onSelectSection = latestActions.onSelectSection,
+            onSelectBand = latestActions.onSelectBand,
+            onDragBand = latestActions.onDragBand,
+            onUpdateBand = latestActions.onUpdateBand,
+            onAddBand = latestActions.onAddBand,
+            onRemoveBand = latestActions.onRemoveBand,
+            onAutoPreamp = latestActions.onAutoPreamp,
+            onPreamp = latestActions.onPreamp,
+            onApplySafePreamp = latestActions.onApplySafePreamp,
+            onResetFlat = latestActions.onResetFlat,
+            onUpdateEasyEq = latestActions.onUpdateEasyEq,
+            onTastePrompt = latestActions.onTastePrompt,
+            onGenerateTaste = latestActions.onGenerateTaste,
+            onSelectTastePreset = latestActions.onSelectTastePreset,
+            onOpenAiSettings = { latestNavigateTo(MainDestination.SETTINGS) },
+            onTargetAdjustment = latestActions.onTargetAdjustment,
+            onCycleNormalization = cycleNorm,
+            onOpenCurvePicker = { latestNavigateTo(MainDestination.LIBRARY) },
+            onAutoEqConfig = latestActions.onAutoEqConfig,
+            onRunAutoEq = latestActions.onRunAutoEq,
+            onToggleOverlay = latestActions.onToggleOverlay,
+            onTogglePink = latestActions.onTogglePink,
+            onToggleTone = latestActions.onToggleTone,
+            onToggleSweep = latestActions.onToggleSweep,
+            onToggleTrack = latestActions.onToggleTrack,
+            onPickWav = latestActions.onPickWav,
+            onToneHz = latestActions.onToneHz,
+            onDemoEqEnabled = latestActions.onDemoEqEnabled,
+            onDemoVolume = latestActions.onDemoVolume,
+            onStopDemo = latestActions.onStopDemo,
+            onSaveProfile = { saveNameDialogOpen = true },
+            onOpenExport = latestActions.onOpenExport,
+            onPushToDevice = latestActions.onPush,
+          )
         }
-        entry<StudioRoute> {
-          MainChrome(MainDestination.STUDIO, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
-            StudioScreen(
-              state = latestState,
-              canPickWav = latestHooks.pickWavFile != null,
-              onSelectSection = latestActions.onSelectSection,
-              onSelectBand = latestActions.onSelectBand,
-              onDragBand = latestActions.onDragBand,
-              onUpdateBand = latestActions.onUpdateBand,
-              onAddBand = latestActions.onAddBand,
-              onRemoveBand = latestActions.onRemoveBand,
-              onAutoPreamp = latestActions.onAutoPreamp,
-              onPreamp = latestActions.onPreamp,
-              onApplySafePreamp = latestActions.onApplySafePreamp,
-              onResetFlat = latestActions.onResetFlat,
-              onUpdateEasyEq = latestActions.onUpdateEasyEq,
-              onTastePrompt = latestActions.onTastePrompt,
-              onGenerateTaste = latestActions.onGenerateTaste,
-              onSelectTastePreset = latestActions.onSelectTastePreset,
-              onOpenAiSettings = { latestNavigateTo(MainDestination.SETTINGS) },
-              onTargetAdjustment = latestActions.onTargetAdjustment,
-              onCycleNormalization = cycleNorm,
-              onOpenCurvePicker = { latestNavigateTo(MainDestination.LIBRARY) },
-              onAutoEqConfig = latestActions.onAutoEqConfig,
-              onRunAutoEq = latestActions.onRunAutoEq,
-              onToggleOverlay = latestActions.onToggleOverlay,
-              onTogglePink = latestActions.onTogglePink,
-              onToggleTone = latestActions.onToggleTone,
-              onToggleSweep = latestActions.onToggleSweep,
-              onToggleTrack = latestActions.onToggleTrack,
-              onPickWav = latestActions.onPickWav,
-              onToneHz = latestActions.onToneHz,
-              onDemoEqEnabled = latestActions.onDemoEqEnabled,
-              onDemoVolume = latestActions.onDemoVolume,
-              onStopDemo = latestActions.onStopDemo,
-              onSaveProfile = { saveNameDialogOpen = true },
-              onOpenExport = latestActions.onOpenExport,
-              onPushToDevice = latestActions.onPush,
-            )
-          }
+        entry<DevicesRoute>(metadata = NavTransitions.TabMetadata) {
+          DevicesScreen(
+            linkState = latestState.linkState,
+            scan = latestState.deviceScan,
+            history = latestState.deviceHistory,
+            pendingModelPicker = latestState.pendingModelPicker,
+            darkTheme = latestState.theme.isDark,
+            onScanUsb = latestActions.onScanUsb,
+            onScanBle = latestActions.onScanBle,
+            onRequestBtPermissions = latestHooks.requestBluetoothPermissions,
+            onRequestLocalNetworkPermission = latestHooks.requestLocalNetworkPermission,
+            onConnectDevice = latestActions.onConnectDevice,
+            onPickModel = latestActions.onPickModel,
+            onDismissModelPicker = latestActions.onDismissModelPicker,
+            onConnectNetwork = latestActions.onConnectNetwork,
+            onDisconnect = latestActions.onDisconnect,
+            onPull = latestActions.onPull,
+            onPush = latestActions.onPush,
+            onRestoreOriginal = latestActions.onRestoreOriginal,
+            onResetFlat = latestActions.onResetDeviceFlat,
+            onSelectSlot = latestActions.onSelectSlot,
+            onUpdateExtra = latestActions.onUpdateExtra,
+          )
         }
-        entry<DevicesRoute> {
-          MainChrome(MainDestination.DEVICES, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
-            DevicesScreen(
-              linkState = latestState.linkState,
-              scan = latestState.deviceScan,
-              history = latestState.deviceHistory,
-              pendingModelPicker = latestState.pendingModelPicker,
-              darkTheme = latestState.theme.isDark,
-              onScanUsb = latestActions.onScanUsb,
-              onScanBle = latestActions.onScanBle,
-              onRequestBtPermissions = latestHooks.requestBluetoothPermissions,
-              onRequestLocalNetworkPermission = latestHooks.requestLocalNetworkPermission,
-              onConnectDevice = latestActions.onConnectDevice,
-              onPickModel = latestActions.onPickModel,
-              onDismissModelPicker = latestActions.onDismissModelPicker,
-              onConnectNetwork = latestActions.onConnectNetwork,
-              onDisconnect = latestActions.onDisconnect,
-              onPull = latestActions.onPull,
-              onPush = latestActions.onPush,
-              onRestoreOriginal = latestActions.onRestoreOriginal,
-              onResetFlat = latestActions.onResetDeviceFlat,
-              onSelectSlot = latestActions.onSelectSlot,
-              onUpdateExtra = latestActions.onUpdateExtra,
-            )
-          }
+        entry<LibraryRoute>(metadata = NavTransitions.TabMetadata) {
+          LibraryScreen(
+            profiles = latestState.savedProfiles,
+            curves = latestState.libraryCurves,
+            storageState = latestState.storageState,
+            selectedIem = latestState.selectedIem,
+            selectedTarget = latestState.selectedTarget,
+            onSaveCurrent = { saveNameDialogOpen = true },
+            onOpenImport = { latestActions.onSetImportDialog(true) },
+            onOpenExport = latestActions.onOpenExport,
+            onRetryStorage = latestActions.onRetryStorage,
+            onLoadProfile = {
+              latestActions.onLoadProfile(it)
+              latestNavigateTo(MainDestination.STUDIO)
+            },
+            onToggleFavorite = latestActions.onToggleFavorite,
+            onDeleteProfile = latestActions.onDeleteProfile,
+            onSelectIem = latestActions.onSelectIem,
+            onSelectTarget = latestActions.onSelectTarget,
+            onDeleteCurve = latestActions.onDeleteCurve,
+          )
         }
-        entry<LibraryRoute> {
-          MainChrome(MainDestination.LIBRARY, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
-            LibraryScreen(
-              profiles = latestState.savedProfiles,
-              curves = latestState.libraryCurves,
-              storageState = latestState.storageState,
-              selectedIem = latestState.selectedIem,
-              selectedTarget = latestState.selectedTarget,
-              onSaveCurrent = { saveNameDialogOpen = true },
-              onOpenImport = { latestActions.onSetImportDialog(true) },
-              onOpenExport = latestActions.onOpenExport,
-              onRetryStorage = latestActions.onRetryStorage,
-              onLoadProfile = {
-                latestActions.onLoadProfile(it)
-                latestNavigateTo(MainDestination.STUDIO)
-              },
-              onToggleFavorite = latestActions.onToggleFavorite,
-              onDeleteProfile = latestActions.onDeleteProfile,
-              onSelectIem = latestActions.onSelectIem,
-              onSelectTarget = latestActions.onSelectTarget,
-              onDeleteCurve = latestActions.onDeleteCurve,
-            )
-          }
-        }
-        entry<SettingsRoute> {
-          MainChrome(MainDestination.SETTINGS, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
-            SettingsScreen(
-              theme = latestState.theme,
-              aiConfig = latestState.aiConfig,
-              onDeviceStatus = latestState.onDeviceAiStatus,
-              versionName = latestHooks.versionName,
-              selfUpdateEnabled = latestHooks.selfUpdateEnabled,
-              showDiagnosticsSection = showDiagnosticsSection,
-              onThemeChange = latestActions.onThemeChange,
-              onSaveAiConfig = latestActions.onSaveAiConfig,
-              onRerunOnboarding = latestActions.onRerunOnboarding,
-              onCheckUpdates = latestHooks.checkForUpdates,
-            )
-          }
+        entry<SettingsRoute>(metadata = NavTransitions.TabMetadata) {
+          SettingsScreen(
+            theme = latestState.theme,
+            aiConfig = latestState.aiConfig,
+            onDeviceStatus = latestState.onDeviceAiStatus,
+            versionName = latestHooks.versionName,
+            selfUpdateEnabled = latestHooks.selfUpdateEnabled,
+            showDiagnosticsSection = showDiagnosticsSection,
+            onThemeChange = latestActions.onThemeChange,
+            onSaveAiConfig = latestActions.onSaveAiConfig,
+            onRerunOnboarding = latestActions.onRerunOnboarding,
+            onCheckUpdates = latestHooks.checkForUpdates,
+          )
         }
       }
     }
 
-  SharedTransitionLayout {
-    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-      val onBack: () -> Unit = {
-        if (backStack.size > 1) {
-          backStack.removeLastOrNull()
-          actions.onSelectDestination(backStack.lastOrNull().toDestination())
+  val pushSpec = remember { NavTransitions.push<NavKey>() }
+  val popSpec = remember { NavTransitions.pop<NavKey>() }
+  val predictivePopSpec = remember { NavTransitions.predictivePop<NavKey>() }
+
+  AnimatedContent(
+    targetState = state.onboardingComplete,
+    transitionSpec = { NavTransitions.fadeThrough() },
+    label = "openeq-root-shell",
+  ) { onboardingComplete ->
+    if (!onboardingComplete) {
+      Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        OpenEqOnboardingScreen(
+          theme = state.theme,
+          onThemeChange = actions.onThemeChange,
+          onComplete = actions.onCompleteOnboarding,
+        )
+      }
+    } else {
+      val currentDest = backStack.lastOrNull().toDestination()
+      MainChrome(currentDest, state, snackbarHostState, actions.onThemeChange, navigateTo) {
+        SharedTransitionLayout {
+          CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            val onBack: () -> Unit = {
+              if (backStack.size > 1) {
+                backStack.removeAt(backStack.lastIndex)
+                actions.onSelectDestination(backStack.lastOrNull().toDestination())
+              }
+            }
+            val entries =
+              rememberDecoratedNavEntries(
+                backStack = backStack,
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+                entryProvider = provider,
+              )
+            val sceneState =
+              rememberSceneState(
+                entries = entries,
+                sceneStrategies = listOf(SinglePaneSceneStrategy()),
+                sharedTransitionScope = this,
+                onBack = onBack,
+              )
+            val backEventState = rememberNavigationEventState(sceneState)
+            NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+            NavDisplay(
+              sceneState = sceneState,
+              navigationEventState = backEventState,
+              transitionSpec = pushSpec,
+              popTransitionSpec = popSpec,
+              predictivePopTransitionSpec = predictivePopSpec,
+            )
+          }
         }
       }
-      val entries =
-        rememberDecoratedNavEntries(
-          backStack = backStack,
-          entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-          entryProvider = provider,
-        )
-      val sceneState =
-        rememberSceneState(
-          entries = entries,
-          sceneStrategies = listOf(SinglePaneSceneStrategy()),
-          sharedTransitionScope = this,
-          onBack = onBack,
-        )
-      val backEventState = rememberNavigationEventState(sceneState)
-      NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
-      NavDisplay(
-        sceneState = sceneState,
-        navigationEventState = backEventState,
-        transitionSpec = NavTransitions.push(),
-        popTransitionSpec = NavTransitions.pop(),
-        predictivePopTransitionSpec = NavTransitions.predictivePop(),
-      )
     }
   }
 

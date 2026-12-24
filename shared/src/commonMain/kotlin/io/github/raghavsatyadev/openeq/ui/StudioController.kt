@@ -44,7 +44,14 @@ class StudioController(
   private val services: OpenEqServices,
   private val scope: CoroutineScope,
 ) {
-  private val _state = MutableStateFlow(StudioUiState())
+  private val _state =
+    MutableStateFlow(
+      StudioUiState(
+        theme = services.prefs.theme.value,
+        onboardingComplete = services.prefs.onboardingComplete.value,
+        normalization = services.prefs.normalization.value,
+      ),
+    )
   val state: StateFlow<StudioUiState> = _state.asStateFlow()
 
   private val hardware =

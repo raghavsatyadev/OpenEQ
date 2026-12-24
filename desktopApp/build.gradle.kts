@@ -47,11 +47,15 @@ compose.desktop {
         bundleID =
           if (isDevVariant) "${libs.versions.appId.get()}.debug" else libs.versions.appId.get()
       }
-      linux { packageName = if (isDevVariant) "openeq-debug" else "openeq" }
+      linux {
+        packageName = if (isDevVariant) "openeq-debug" else "openeq"
+        iconFile.set(project.file("icons/app.png"))
+      }
       windows {
         menuGroup = if (isDevVariant) "OpenEQ [D]" else "OpenEQ"
         shortcut = true
         perUserInstall = true
+        iconFile.set(project.file("icons/app.ico"))
         upgradeUuid =
           if (isDevVariant) "c73cc977-9bdf-4674-bac8-3082f72c6595"
           else "e142e07d-4f84-4239-be51-ec2e914ac93d"

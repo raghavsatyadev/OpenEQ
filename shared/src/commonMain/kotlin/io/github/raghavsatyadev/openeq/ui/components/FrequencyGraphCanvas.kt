@@ -2,8 +2,10 @@ package io.github.raghavsatyadev.openeq.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,7 +161,7 @@ fun FrequencyGraphCard(
     shape = RoundedCornerShape(24.dp),
     color = scheme.surfaceContainerLow,
   ) {
-    val pad = if (compact) 12.dp else 14.dp
+    val pad = if (compact) 10.dp else 14.dp
     Column(modifier = Modifier.padding(vertical = pad), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
       Column(Modifier.fillMaxWidth().padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -202,7 +204,7 @@ fun FrequencyGraphCard(
           Modifier
             .fillMaxWidth()
             .padding(horizontal = pad)
-            .height(if (compact) 172.dp else 240.dp)
+            .height(if (compact) 156.dp else 240.dp)
             .background(scheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
             .padding(4.dp)
       ) {
@@ -231,40 +233,37 @@ fun FrequencyGraphCard(
                 }
               }
               .pointerInput(Unit) {
-                detectDragGestures(
-                  onDragStart = { offset ->
-                    val l = padL.toPx(); val t = padT.toPx()
-                    val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
-                    val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
-                    val nearest =
-                      latestBands.indices.minByOrNull { idx ->
-                        val b = latestBands[idx]
-                        hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h)))
-                      }
-                    if (nearest != null) {
-                      val b = latestBands[nearest]
-                      if (hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h))) <= 36.dp.toPx()) {
-                        draggingIndex = nearest
-                        latestOnSelect(nearest)
-                      }
+                awaitEachGesture {
+                  val down = awaitFirstDown(requireUnconsumed = false)
+                  val l = padL.toPx(); val t = padT.toPx()
+                  val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
+                  val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
+                  val nearest =
+                    latestBands.indices.minByOrNull { idx ->
+                      val b = latestBands[idx]
+                      hypot(down.position.x - (l + freqToX(b.freq, w)), down.position.y - (t + dbToY(b.gain, h)))
                     }
-                  },
-                  onDragEnd = { draggingIndex = null },
-                  onDragCancel = { draggingIndex = null },
-                  onDrag = { change, _ ->
-                    val idx = draggingIndex ?: return@detectDragGestures
-                    change.consume()
-                    val l = padL.toPx(); val t = padT.toPx()
-                    val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
-                    val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
-                    val freq = xToFreq((change.position.x - l).coerceIn(0f, w), w)
-                    val band = latestBands.getOrNull(idx)
-                    val gain =
-                      if (band != null && !band.type.usesGain) 0.0
-                      else yToDb((change.position.y - t).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
-                    latestOnDrag(idx, roundTo(freq, 0), roundTo(gain, 1))
-                  },
-                )
+                  val hit =
+                    nearest?.takeIf { idx ->
+                      val b = latestBands[idx]
+                      hypot(down.position.x - (l + freqToX(b.freq, w)), down.position.y - (t + dbToY(b.gain, h))) <= 36.dp.toPx()
+                    } ?: return@awaitEachGesture
+                  draggingIndex = hit
+                  latestOnSelect(hit)
+                  try {
+                    drag(down.id) { change ->
+                      change.consume()
+                      val freq = xToFreq((change.position.x - l).coerceIn(0f, w), w)
+                      val band = latestBands.getOrNull(hit)
+                      val gain =
+                        if (band != null && !band.type.usesGain) 0.0
+                        else yToDb((change.position.y - t).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
+                      latestOnDrag(hit, roundTo(freq, 0), roundTo(gain, 1))
+                    }
+                  } finally {
+                    draggingIndex = null
+                  }
+                }
               }
         ) {
           val padL = 34.dp.toPx()

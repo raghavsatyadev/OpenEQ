@@ -1,0 +1,447 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
+package io.github.raghavsatyadev.openeq.ui
+
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
+import androidx.navigation3.ui.NavDisplay
+import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
+import io.github.raghavsatyadev.appkit.nav3.NavTransitions
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
+import io.github.raghavsatyadev.openeq.dsp.Normalization
+import io.github.raghavsatyadev.openeq.dsp.NormalizeMode
+import io.github.raghavsatyadev.openeq.ui.components.DangerousPushDialog
+import io.github.raghavsatyadev.openeq.ui.components.DeviceLinkPill
+import io.github.raghavsatyadev.openeq.ui.devices.DevicesScreen
+import io.github.raghavsatyadev.openeq.ui.library.ExportProfileDialog
+import io.github.raghavsatyadev.openeq.ui.library.ImportContentDialog
+import io.github.raghavsatyadev.openeq.ui.library.LibraryScreen
+import io.github.raghavsatyadev.openeq.ui.onboarding.OpenEqOnboardingScreen
+import io.github.raghavsatyadev.openeq.ui.settings.SettingsScreen
+import io.github.raghavsatyadev.openeq.ui.studio.StudioScreen
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+
+/** Stateless adaptive shell with real Navigation 3 routes for matching predictive back. */
+@Composable
+fun OpenEqShell(
+  state: StudioUiState,
+  hooks: PlatformHooks,
+  actions: OpenEqShellActions,
+  showDiagnosticsSection: Boolean = true,
+) {
+  val backStack = rememberNavBackStack(OpenEqNavConfig, if (state.onboardingComplete) StudioRoute else OnboardingRoute)
+  var saveNameDialogOpen by remember { mutableStateOf(false) }
+
+  // Sync onboarding toggle & programmatic navigation into the real Nav3 back stack.
+  LaunchedEffect(state.onboardingComplete) {
+    if (!state.onboardingComplete && backStack.lastOrNull() != OnboardingRoute) {
+      backStack.clear()
+      backStack.add(OnboardingRoute)
+    } else if (state.onboardingComplete && backStack.lastOrNull() == OnboardingRoute) {
+      backStack.clear()
+      backStack.add(StudioRoute)
+    }
+  }
+
+  val navigateTo: (MainDestination) -> Unit = remember(backStack, actions) {
+    { dest ->
+      actions.onSelectDestination(dest)
+      val route = dest.toRoute()
+      if (backStack.lastOrNull() != route) {
+        if (route == StudioRoute) {
+          backStack.clear()
+          backStack.add(StudioRoute)
+        } else {
+          if (backStack.firstOrNull() != StudioRoute) {
+            backStack.clear()
+            backStack.add(StudioRoute)
+          }
+          backStack.remove(route)
+          backStack.add(route)
+        }
+      }
+    }
+  }
+
+  val latestState by rememberUpdatedState(state)
+  val latestActions by rememberUpdatedState(actions)
+  val latestHooks by rememberUpdatedState(hooks)
+  val latestNavigateTo by rememberUpdatedState(navigateTo)
+
+  // Sync programmatic destination switches (deep links, imports, profile load) into Nav3 backStack.
+  LaunchedEffect(state.activeDestination, state.onboardingComplete) {
+    if (!state.onboardingComplete) return@LaunchedEffect
+    val wanted = state.activeDestination.toRoute()
+    if (backStack.lastOrNull() != wanted) {
+      latestNavigateTo(state.activeDestination)
+    }
+  }
+
+  val snackbarHostState = remember { SnackbarHostState() }
+  LaunchedEffect(state.snackbar) {
+    val msg = state.snackbar ?: return@LaunchedEffect
+    snackbarHostState.showSnackbar(msg)
+    latestActions.onClearSnackbar()
+  }
+
+  val cycleNorm: () -> Unit = remember {
+    {
+      val cur = latestState.normalization
+      val next =
+        when {
+          cur.mode == NormalizeMode.Frequency && cur.freq < 750.0 -> Normalization(NormalizeMode.Frequency, 1000.0, 0.0)
+          cur.mode == NormalizeMode.Frequency -> Normalization(NormalizeMode.Midrange, 1000.0, 0.0)
+          else -> Normalization(NormalizeMode.Frequency, 500.0, 0.0)
+        }
+      latestActions.onNormalizationChange(next)
+    }
+  }
+
+  val provider =
+    remember(showDiagnosticsSection) {
+      entryProvider<NavKey> {
+        entry<OnboardingRoute> {
+          Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            OpenEqOnboardingScreen(
+              theme = latestState.theme,
+              onThemeChange = latestActions.onThemeChange,
+              onComplete = latestActions.onCompleteOnboarding,
+            )
+          }
+        }
+        entry<StudioRoute> {
+          MainChrome(MainDestination.STUDIO, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
+            StudioScreen(
+              state = latestState,
+              canPickWav = latestHooks.pickWavFile != null,
+              onSelectSection = latestActions.onSelectSection,
+              onSelectBand = latestActions.onSelectBand,
+              onDragBand = latestActions.onDragBand,
+              onUpdateBand = latestActions.onUpdateBand,
+              onAddBand = latestActions.onAddBand,
+              onRemoveBand = latestActions.onRemoveBand,
+              onAutoPreamp = latestActions.onAutoPreamp,
+              onPreamp = latestActions.onPreamp,
+              onApplySafePreamp = latestActions.onApplySafePreamp,
+              onResetFlat = latestActions.onResetFlat,
+              onUpdateEasyEq = latestActions.onUpdateEasyEq,
+              onTastePrompt = latestActions.onTastePrompt,
+              onGenerateTaste = latestActions.onGenerateTaste,
+              onSelectTastePreset = latestActions.onSelectTastePreset,
+              onOpenAiSettings = { latestNavigateTo(MainDestination.SETTINGS) },
+              onTargetAdjustment = latestActions.onTargetAdjustment,
+              onCycleNormalization = cycleNorm,
+              onOpenCurvePicker = { latestNavigateTo(MainDestination.LIBRARY) },
+              onAutoEqConfig = latestActions.onAutoEqConfig,
+              onRunAutoEq = latestActions.onRunAutoEq,
+              onToggleOverlay = latestActions.onToggleOverlay,
+              onTogglePink = latestActions.onTogglePink,
+              onToggleTone = latestActions.onToggleTone,
+              onToggleSweep = latestActions.onToggleSweep,
+              onToggleTrack = latestActions.onToggleTrack,
+              onPickWav = latestActions.onPickWav,
+              onToneHz = latestActions.onToneHz,
+              onDemoEqEnabled = latestActions.onDemoEqEnabled,
+              onDemoVolume = latestActions.onDemoVolume,
+              onStopDemo = latestActions.onStopDemo,
+              onSaveProfile = { saveNameDialogOpen = true },
+              onOpenExport = latestActions.onOpenExport,
+              onPushToDevice = latestActions.onPush,
+            )
+          }
+        }
+        entry<DevicesRoute> {
+          MainChrome(MainDestination.DEVICES, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
+            DevicesScreen(
+              linkState = latestState.linkState,
+              scan = latestState.deviceScan,
+              history = latestState.deviceHistory,
+              pendingModelPicker = latestState.pendingModelPicker,
+              darkTheme = latestState.theme.isDark,
+              onScanUsb = latestActions.onScanUsb,
+              onScanBle = latestActions.onScanBle,
+              onRequestBtPermissions = latestHooks.requestBluetoothPermissions,
+              onRequestLocalNetworkPermission = latestHooks.requestLocalNetworkPermission,
+              onConnectDevice = latestActions.onConnectDevice,
+              onPickModel = latestActions.onPickModel,
+              onDismissModelPicker = latestActions.onDismissModelPicker,
+              onConnectNetwork = latestActions.onConnectNetwork,
+              onDisconnect = latestActions.onDisconnect,
+              onPull = latestActions.onPull,
+              onPush = latestActions.onPush,
+              onRestoreOriginal = latestActions.onRestoreOriginal,
+              onResetFlat = latestActions.onResetDeviceFlat,
+              onSelectSlot = latestActions.onSelectSlot,
+              onUpdateExtra = latestActions.onUpdateExtra,
+            )
+          }
+        }
+        entry<LibraryRoute> {
+          MainChrome(MainDestination.LIBRARY, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
+            LibraryScreen(
+              profiles = latestState.savedProfiles,
+              curves = latestState.libraryCurves,
+              storageState = latestState.storageState,
+              selectedIem = latestState.selectedIem,
+              selectedTarget = latestState.selectedTarget,
+              onSaveCurrent = { saveNameDialogOpen = true },
+              onOpenImport = { latestActions.onSetImportDialog(true) },
+              onOpenExport = latestActions.onOpenExport,
+              onRetryStorage = latestActions.onRetryStorage,
+              onLoadProfile = {
+                latestActions.onLoadProfile(it)
+                latestNavigateTo(MainDestination.STUDIO)
+              },
+              onToggleFavorite = latestActions.onToggleFavorite,
+              onDeleteProfile = latestActions.onDeleteProfile,
+              onSelectIem = latestActions.onSelectIem,
+              onSelectTarget = latestActions.onSelectTarget,
+              onDeleteCurve = latestActions.onDeleteCurve,
+            )
+          }
+        }
+        entry<SettingsRoute> {
+          MainChrome(MainDestination.SETTINGS, latestState, snackbarHostState, latestActions.onThemeChange, latestNavigateTo) {
+            SettingsScreen(
+              theme = latestState.theme,
+              aiConfig = latestState.aiConfig,
+              onDeviceStatus = latestState.onDeviceAiStatus,
+              versionName = latestHooks.versionName,
+              selfUpdateEnabled = latestHooks.selfUpdateEnabled,
+              showDiagnosticsSection = showDiagnosticsSection,
+              onThemeChange = latestActions.onThemeChange,
+              onSaveAiConfig = latestActions.onSaveAiConfig,
+              onRerunOnboarding = latestActions.onRerunOnboarding,
+              onCheckUpdates = latestHooks.checkForUpdates,
+            )
+          }
+        }
+      }
+    }
+
+  SharedTransitionLayout {
+    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+      val onBack: () -> Unit = {
+        if (backStack.size > 1) {
+          backStack.removeLastOrNull()
+          actions.onSelectDestination(backStack.lastOrNull().toDestination())
+        }
+      }
+      val entries =
+        rememberDecoratedNavEntries(
+          backStack = backStack,
+          entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+          entryProvider = provider,
+        )
+      val sceneState =
+        rememberSceneState(
+          entries = entries,
+          sceneStrategies = listOf(SinglePaneSceneStrategy()),
+          sharedTransitionScope = this,
+          onBack = onBack,
+        )
+      val backEventState = rememberNavigationEventState(sceneState)
+      NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+      NavDisplay(
+        sceneState = sceneState,
+        navigationEventState = backEventState,
+        transitionSpec = NavTransitions.push(),
+        popTransitionSpec = NavTransitions.pop(),
+        predictivePopTransitionSpec = NavTransitions.predictivePop(),
+      )
+    }
+  }
+
+  state.pendingPushConfirmation?.let { pending ->
+    DangerousPushDialog(
+      pending = pending,
+      onApplySafePreampAndCancel = {
+        actions.onApplySafePreamp()
+        actions.onDismissDangerousPush()
+      },
+      onDismiss = actions.onDismissDangerousPush,
+      onConfirmAnyway = actions.onConfirmDangerousPush,
+    )
+  }
+
+  state.exportModalProfile?.let { profile ->
+    ExportProfileDialog(
+      profile = profile,
+      canSaveFile = hooks.saveTextFile != null,
+      onCopy = hooks.copyToClipboard,
+      onSaveFile = actions.onSaveExportFile,
+      onDismiss = actions.onCloseExport,
+    )
+  }
+
+  if (state.importDialogOpen) {
+    ImportContentDialog(
+      canPickFile = hooks.pickTextFile != null,
+      onPickFile = actions.onPickImportFile,
+      onImportText = actions.onImportText,
+      onDismiss = { actions.onSetImportDialog(false) },
+    )
+  }
+
+  if (saveNameDialogOpen) {
+    var draftName by remember(state.profileName) { mutableStateOf(state.profileName) }
+    AlertDialog(
+      onDismissRequest = { saveNameDialogOpen = false },
+      title = { Text("Save EQ Profile") },
+      text = {
+        OutlinedTextField(
+          value = draftName,
+          onValueChange = { draftName = it },
+          label = { Text("Profile name") },
+          singleLine = true,
+        )
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            actions.onSaveProfile(draftName)
+            saveNameDialogOpen = false
+          },
+          enabled = draftName.isNotBlank(),
+        ) { Text("Save") }
+      },
+      dismissButton = { TextButton(onClick = { saveNameDialogOpen = false }) { Text("Cancel") } },
+    )
+  }
+}
+
+@Composable
+private fun MainChrome(
+  active: MainDestination,
+  state: StudioUiState,
+  snackbarHostState: SnackbarHostState,
+  onThemeChange: (AppThemeMode) -> Unit,
+  onNavigate: (MainDestination) -> Unit,
+  content: @Composable () -> Unit,
+) {
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    val isWide = maxWidth >= 840.dp
+    Scaffold(
+      snackbarHost = { SnackbarHost(snackbarHostState) },
+      topBar = {
+        TopAppBar(
+          colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+          title = { Text("OpenEQ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+          actions = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 8.dp)) {
+              DeviceLinkPill(
+                linkState = state.linkState,
+                darkTheme = state.theme.isDark,
+                onClick = { onNavigate(MainDestination.DEVICES) },
+              )
+              ExpressiveThemeToggleButton(mode = state.theme, onModeChange = onThemeChange)
+              IconButton(onClick = { onNavigate(MainDestination.SETTINGS) }) {
+                Icon(OpenEqIcons.Settings, contentDescription = "Settings")
+              }
+            }
+          },
+        )
+      },
+      bottomBar = {
+        if (!isWide) {
+          NavigationBar {
+            MainDestination.entries.forEach { dest ->
+              NavigationBarItem(
+                selected = active == dest,
+                onClick = { onNavigate(dest) },
+                icon = { Icon(destIcon(dest), contentDescription = dest.label) },
+                label = { Text(dest.label) },
+              )
+            }
+          }
+        }
+      },
+    ) { padding ->
+      Row(Modifier.fillMaxSize().padding(padding)) {
+        if (isWide) {
+          NavigationRail(Modifier.fillMaxHeight()) {
+            MainDestination.entries.forEach { dest ->
+              NavigationRailItem(
+                selected = active == dest,
+                onClick = { onNavigate(dest) },
+                icon = { Icon(destIcon(dest), contentDescription = dest.label) },
+                label = { Text(dest.label) },
+              )
+            }
+          }
+        }
+        Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+      }
+    }
+  }
+}
+
+private fun destIcon(dest: MainDestination) =
+  when (dest) {
+    MainDestination.STUDIO -> OpenEqIcons.GraphicEq
+    MainDestination.DEVICES -> OpenEqIcons.Usb
+    MainDestination.LIBRARY -> OpenEqIcons.Library
+    MainDestination.SETTINGS -> OpenEqIcons.Settings
+  }
+
+@Preview(name = "OpenEQ Shell Light", widthDp = 412, heightDp = 880)
+@Composable
+private fun OpenEqShellLightPreview() =
+  OpenEqPreview(dark = false) {
+    OpenEqShell(StudioUiState(onboardingComplete = true), PlatformHooks(), OpenEqShellActions(), showDiagnosticsSection = false)
+  }
+
+@Preview(name = "OpenEQ Shell Desktop Dark", widthDp = 1280, heightDp = 800)
+@Composable
+private fun OpenEqShellDesktopDarkPreview() =
+  OpenEqPreview(dark = true) {
+    OpenEqShell(StudioUiState(theme = AppThemeMode.DARK, onboardingComplete = true), PlatformHooks(isDesktop = true), OpenEqShellActions(), showDiagnosticsSection = false)
+  }

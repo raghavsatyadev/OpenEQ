@@ -1,0 +1,39 @@
+# Gradle / Build
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+secret.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+*.msi
+*.exe
+*.dmg
+*.deb
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Private agent kit & scratch (managed by agent-workflow/scripts/link-project.sh)
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.agents/
+/.claude/
+/.gemini/
+/tmp/
+# >>> agent-workflow project kit (scripts/link-project.sh) >>>
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.agents/
+/.claude/
+/.gemini/
+/tmp/
+# <<< agent-workflow project kit <<<

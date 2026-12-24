@@ -1,0 +1,179 @@
+package io.github.raghavsatyadev.openeq.ui.library
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import io.github.alexzhirkevich.qrose.rememberQrCodePainter
+import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
+import io.github.raghavsatyadev.openeq.dsp.EqProfile
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
+
+private enum class ExportFormat(val label: String, val ext: String) {
+  APO("EqualizerAPO", "txt"),
+  WAVELET("Wavelet 127-band", "txt"),
+  POWERAMP("Poweramp JSON", "json"),
+  SHARE_QR("Share Link + QR", "txt"),
+}
+
+/** Export modal: EqualizerAPO, Wavelet GraphicEQ, Poweramp JSON, and openeq:// Share QR. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ExportProfileDialog(
+  profile: EqProfile,
+  canSaveFile: Boolean,
+  onCopy: (String) -> Unit,
+  onSaveFile: (suggestedName: String, content: String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  var format by remember { mutableStateOf(ExportFormat.APO) }
+  val payload =
+    remember(profile, format) {
+      when (format) {
+        ExportFormat.APO -> EqFormatCodec.toParametricText(profile)
+        ExportFormat.WAVELET -> EqFormatCodec.toGraphicEqText(profile)
+        ExportFormat.POWERAMP -> EqFormatCodec.toPowerampJson(profile)
+        ExportFormat.SHARE_QR -> EqFormatCodec.toShareLink(profile)
+      }
+    }
+  val fileSlug = profile.name.ifBlank { "openeq" }.lowercase().replace(Regex("[^a-z0-9]+"), "-")
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Export & Share EQ") },
+    text = {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          ExportFormat.entries.forEach { f ->
+            FilterChip(selected = format == f, onClick = { format = f }, label = { Text(f.label) })
+          }
+        }
+        if (format == ExportFormat.SHARE_QR) {
+          val qrPainter = rememberQrCodePainter(payload)
+          Box(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .background(Color.White, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Image(
+              painter = qrPainter,
+              contentDescription = "Share EQ QR code",
+              modifier = Modifier.size(180.dp),
+            )
+          }
+        }
+        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+          Text(
+            text = payload,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState()).padding(10.dp),
+          )
+        }
+      }
+    },
+    confirmButton = {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (canSaveFile) {
+          FilledTonalButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }) {
+            Icon(OpenEqIcons.Download, contentDescription = null)
+            Text("Save file")
+          }
+        }
+        Button(onClick = { onCopy(payload) }) {
+          Icon(OpenEqIcons.Copy, contentDescription = null)
+          Text("Copy")
+        }
+      }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
+}
+
+/** Import modal: paste EqualizerAPO, Wavelet GraphicEQ, Poweramp JSON, FR .txt, or openeq:// link, or pick a file. */
+@Composable
+fun ImportContentDialog(
+  canPickFile: Boolean,
+  onPickFile: () -> Unit,
+  onImportText: (text: String, name: String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  var name by remember { mutableStateOf("") }
+  var rawText by remember { mutableStateOf("") }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Import EQ or FR Curve") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+          text = "Supports EqualizerAPO / Squiglink .txt, Wavelet GraphicEQ, Poweramp JSON, AudioTools/REW FR curves, and openeq:// links.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (canPickFile) {
+          FilledTonalButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) {
+            Icon(OpenEqIcons.FileOpen, contentDescription = null)
+            Text("Pick file from device")
+          }
+        }
+        OutlinedTextField(
+          value = name,
+          onValueChange = { name = it },
+          modifier = Modifier.fillMaxWidth(),
+          label = { Text("Name (optional)") },
+          singleLine = true,
+        )
+        OutlinedTextField(
+          value = rawText,
+          onValueChange = { rawText = it },
+          modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 200.dp),
+          label = { Text("Paste EQ or FR text") },
+        )
+      }
+    },
+    confirmButton = {
+      Button(
+        onClick = { onImportText(rawText, name.ifBlank { "Imported" }) },
+        enabled = rawText.isNotBlank(),
+      ) { Text("Import") }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+  )
+}

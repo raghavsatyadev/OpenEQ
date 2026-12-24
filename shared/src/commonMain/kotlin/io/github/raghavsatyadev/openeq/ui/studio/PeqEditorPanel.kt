@@ -1,0 +1,430 @@
+package io.github.raghavsatyadev.openeq.ui.studio
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.openeq.dsp.AutoEqConfig
+import io.github.raghavsatyadev.openeq.dsp.EasyEqState
+import io.github.raghavsatyadev.openeq.dsp.EqBand
+import io.github.raghavsatyadev.openeq.dsp.FilterType
+import io.github.raghavsatyadev.openeq.dsp.FrCurve
+import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
+import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
+import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+import kotlin.math.ln
+import kotlin.math.pow
+
+private val EDITABLE_TYPES = listOf(FilterType.PK, FilterType.LSQ, FilterType.HSQ, FilterType.LPF, FilterType.HPF, FilterType.NO)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PeqEditorPanel(
+  bands: List<EqBand>,
+  selectedBandIndex: Int?,
+  preampDb: Double,
+  autoPreamp: Boolean,
+  sendsPreamp: Boolean = true,
+  allowedTypes: Set<FilterType>,
+  minGain: Double,
+  maxGain: Double,
+  minQ: Double = 0.1,
+  maxQ: Double = 15.0,
+  onSelectBand: (Int) -> Unit,
+  onUpdateBand: (Int, (EqBand) -> EqBand) -> Unit,
+  onAddBand: () -> Unit,
+  onRemoveBand: (Int) -> Unit,
+  onAutoPreampChange: (Boolean) -> Unit,
+  onPreampChange: (Double) -> Unit,
+  onResetFlat: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val activeIdx = (selectedBandIndex ?: 0).coerceIn(0, (bands.lastIndex).coerceAtLeast(0))
+  val band = bands.getOrNull(activeIdx)
+
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Band selector strip
+    Row(
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      bands.forEachIndexed { idx, b ->
+        val freqLabel = if (b.freq >= 1000) "${roundTo(b.freq / 1000.0, 1)}k" else "${b.freq.toInt()}"
+        val gainLabel = if (b.gain > 0) "+${roundTo(b.gain, 1)}" else "${roundTo(b.gain, 1)}"
+        FilterChip(
+          selected = idx == activeIdx,
+          onClick = { onSelectBand(idx) },
+          label = {
+            Text(
+              text = "${idx + 1} · $freqLabel · $gainLabel",
+              style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            )
+          },
+        )
+      }
+      FilledTonalButton(onClick = onAddBand) {
+        Icon(OpenEqIcons.Add, contentDescription = "Add band")
+        Text("Band")
+      }
+    }
+
+    // Selected band controls
+    if (band != null) {
+      Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = "Band ${activeIdx + 1} · ${band.type.label}",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.SemiBold,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              Switch(
+                checked = band.enabled,
+                onCheckedChange = { on -> onUpdateBand(activeIdx) { it.copy(enabled = on) } },
+              )
+              if (bands.size > 1) {
+                IconButton(onClick = { onRemoveBand(activeIdx) }) {
+                  Icon(OpenEqIcons.Delete, contentDescription = "Remove band")
+                }
+              }
+            }
+          }
+
+          FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            EDITABLE_TYPES.filter { it in allowedTypes || it == band.type }.forEach { type ->
+              FilterChip(
+                selected = band.type == type,
+                onClick = { onUpdateBand(activeIdx) { it.copy(type = type) } },
+                label = { Text(type.code) },
+              )
+            }
+          }
+
+          LabeledSlider(
+            label = "Frequency",
+            valueText = "${band.freq.toInt()} Hz",
+            value = freqToUnit(band.freq),
+            range = 0f..1f,
+            onChange = { u -> onUpdateBand(activeIdx) { it.copy(freq = roundTo(unitToFreq(u), 0)) } },
+            onStepDown = { onUpdateBand(activeIdx) { it.copy(freq = (it.freq - freqStep(it.freq)).coerceIn(20.0, 20_000.0)) } },
+            onStepUp = { onUpdateBand(activeIdx) { it.copy(freq = (it.freq + freqStep(it.freq)).coerceIn(20.0, 20_000.0)) } },
+          )
+
+          if (band.type.usesGain) {
+            LabeledSlider(
+              label = "Gain",
+              valueText = "${if (band.gain > 0) "+" else ""}${roundTo(band.gain, 1)} dB",
+              value = band.gain.toFloat().coerceIn(minGain.toFloat(), maxGain.toFloat()),
+              range = minGain.toFloat()..maxGain.toFloat(),
+              onChange = { g -> onUpdateBand(activeIdx) { it.copy(gain = roundTo(g.toDouble(), 1)) } },
+              onStepDown = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain - 0.1).coerceIn(minGain, maxGain), 1)) } },
+              onStepUp = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain + 0.1).coerceIn(minGain, maxGain), 1)) } },
+            )
+          }
+
+          LabeledSlider(
+            label = "Q Factor",
+            valueText = "${roundTo(band.q, 2)}",
+            value = qToUnit(band.q, minQ, maxQ),
+            range = 0f..1f,
+            onChange = { u -> onUpdateBand(activeIdx) { it.copy(q = roundTo(unitToQ(u, minQ, maxQ), 2)) } },
+            onStepDown = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q - 0.05).coerceIn(minQ, maxQ), 2)) } },
+            onStepUp = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q + 0.05).coerceIn(minQ, maxQ), 2)) } },
+          )
+        }
+      }
+    }
+
+    // Preamp & safety headroom strip
+    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(Modifier.weight(1f)) {
+            Text("Auto-Preamp Headroom", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+              text =
+                if (sendsPreamp) "Keeps peaks at or below 0 dBFS to avoid clipping"
+                else "Connected hardware ignores preamp — keep boosts conservative",
+              style = MaterialTheme.typography.bodySmall,
+              color = if (sendsPreamp) scheme.onSurfaceVariant else scheme.error,
+            )
+          }
+          Switch(checked = autoPreamp, onCheckedChange = onAutoPreampChange, enabled = sendsPreamp)
+        }
+        LabeledSlider(
+          label = "Preamp",
+          valueText = "${roundTo(preampDb, 1)} dB",
+          value = preampDb.toFloat().coerceIn(-24f, 0f),
+          range = -24f..0f,
+          enabled = sendsPreamp,
+          onChange = { onPreampChange(it.toDouble()) },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+          FilledTonalButton(onClick = onResetFlat) {
+            Icon(OpenEqIcons.Refresh, contentDescription = null)
+            Text("Reset Flat")
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun EasyEqPanel(
+  easyEq: EasyEqState,
+  onUpdate: (EasyEqState) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val scheme = MaterialTheme.colorScheme
+  Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Text("Easy EQ (3-Slider Tone Shaper)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      Text(
+        text = "Maps cleanly to hardware shelves or peak filters matching eq.hangout.audio.",
+        style = MaterialTheme.typography.bodySmall,
+        color = scheme.onSurfaceVariant,
+      )
+      LabeledSlider(
+        label = "Bass",
+        valueText = "${if (easyEq.bass > 0) "+" else ""}${roundTo(easyEq.bass, 1)} dB",
+        value = easyEq.bass.toFloat(),
+        range = -12f..12f,
+        onChange = { onUpdate(easyEq.copy(bass = roundTo(it.toDouble(), 1))) },
+      )
+      LabeledSlider(
+        label = "Tilt",
+        valueText = "${if (easyEq.tilt > 0) "+" else ""}${roundTo(easyEq.tilt, 2)} dB/oct",
+        value = easyEq.tilt.toFloat(),
+        range = -1.5f..1.5f,
+        onChange = { onUpdate(easyEq.copy(tilt = roundTo(it.toDouble(), 2))) },
+      )
+      LabeledSlider(
+        label = "Brightness",
+        valueText = "${if (easyEq.brightness > 0) "+" else ""}${roundTo(easyEq.brightness, 1)} dB",
+        value = easyEq.brightness.toFloat(),
+        range = -12f..12f,
+        onChange = { onUpdate(easyEq.copy(brightness = roundTo(it.toDouble(), 1))) },
+      )
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        FilledTonalButton(onClick = { onUpdate(EasyEqState()) }) { Text("Zero sliders") }
+      }
+    }
+  }
+}
+
+@Composable
+fun AutoEqPanel(
+  iem: FrCurve,
+  target: FrCurve,
+  targetAdjustment: TargetAdjustment,
+  config: AutoEqConfig,
+  running: Boolean,
+  summary: String?,
+  onTargetAdjustment: (TargetAdjustment) -> Unit,
+  onConfigChange: (AutoEqConfig) -> Unit,
+  onRunAutoEq: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val scheme = MaterialTheme.colorScheme
+  Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Text("AutoEQ Target Matcher", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      Text(
+        text = "Fit ${iem.displayName} → ${target.name}",
+        style = MaterialTheme.typography.bodySmall,
+        color = scheme.onSurfaceVariant,
+      )
+      LabeledSlider(
+        label = "Bands",
+        valueText = "${config.maxBands}",
+        value = config.maxBands.toFloat(),
+        range = 3f..12f,
+        onChange = { onConfigChange(config.copy(maxBands = it.toInt())) },
+      )
+      LabeledSlider(
+        label = "Max Frequency",
+        valueText = "${config.maxFreq.toInt()} Hz",
+        value = config.maxFreq.toFloat().coerceIn(4000f, 20000f),
+        range = 4000f..20000f,
+        onChange = { onConfigChange(config.copy(maxFreq = roundTo(it.toDouble(), 0))) },
+      )
+      LabeledSlider(
+        label = "Target Tilt",
+        valueText = "${roundTo(targetAdjustment.tiltDbPerOctave, 2)} dB/oct",
+        value = targetAdjustment.tiltDbPerOctave.toFloat(),
+        range = -1.5f..1.5f,
+        onChange = { onTargetAdjustment(targetAdjustment.copy(tiltDbPerOctave = roundTo(it.toDouble(), 2))) },
+      )
+      LabeledSlider(
+        label = "Target Bass Shelf",
+        valueText = "${roundTo(targetAdjustment.bassShelfDb, 1)} dB",
+        value = targetAdjustment.bassShelfDb.toFloat(),
+        range = -6f..8f,
+        onChange = { onTargetAdjustment(targetAdjustment.copy(bassShelfDb = roundTo(it.toDouble(), 1))) },
+      )
+      LabeledSlider(
+        label = "Target Treble Shelf",
+        valueText = "${roundTo(targetAdjustment.trebleShelfDb, 1)} dB",
+        value = targetAdjustment.trebleShelfDb.toFloat(),
+        range = -6f..6f,
+        onChange = { onTargetAdjustment(targetAdjustment.copy(trebleShelfDb = roundTo(it.toDouble(), 1))) },
+      )
+      LabeledSlider(
+        label = "Ear Gain (2.75 kHz)",
+        valueText = "${roundTo(targetAdjustment.earGainDb, 1)} dB",
+        value = targetAdjustment.earGainDb.toFloat(),
+        range = -5f..5f,
+        onChange = { onTargetAdjustment(targetAdjustment.copy(earGainDb = roundTo(it.toDouble(), 1))) },
+      )
+      if (!summary.isNullOrBlank()) {
+        Text(
+          text = summary,
+          style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+          color = scheme.primary,
+        )
+      }
+      Button(onClick = onRunAutoEq, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+        Icon(OpenEqIcons.AutoAwesome, contentDescription = null)
+        Text(if (running) "Solving PEQ…" else "Run AutoEQ")
+      }
+    }
+  }
+}
+
+@Composable
+internal fun LabeledSlider(
+  label: String,
+  valueText: String,
+  value: Float,
+  range: ClosedFloatingPointRange<Float>,
+  enabled: Boolean = true,
+  onChange: (Float) -> Unit,
+  onStepDown: (() -> Unit)? = null,
+  onStepUp: (() -> Unit)? = null,
+) {
+  val lo = if (range.start.isFinite()) range.start else 0f
+  val hi = if (range.endInclusive.isFinite() && range.endInclusive > lo) range.endInclusive else lo + 1f
+  val safeValue = if (value.isFinite()) value.coerceIn(lo, hi) else lo
+  Column {
+    Row(
+      Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (onStepDown != null) {
+          androidx.compose.material3.TextButton(onClick = onStepDown, enabled = enabled) { Text("−") }
+        }
+        Text(
+          text = valueText,
+          style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+          fontWeight = FontWeight.SemiBold,
+        )
+        if (onStepUp != null) {
+          androidx.compose.material3.TextButton(onClick = onStepUp, enabled = enabled) { Text("+") }
+        }
+      }
+    }
+    Slider(
+      value = safeValue,
+      onValueChange = onChange,
+      valueRange = lo..hi,
+      enabled = enabled,
+    )
+  }
+}
+
+private fun freqStep(hz: Double): Double = when {
+  hz < 100.0 -> 1.0
+  hz < 1000.0 -> 10.0
+  else -> 50.0
+}
+private fun freqToUnit(hz: Double): Float = (ln(hz.coerceIn(20.0, 20_000.0) / 20.0) / ln(1000.0)).toFloat()
+private fun unitToFreq(u: Float): Double = 20.0 * 1000.0.pow(u.coerceIn(0f, 1f).toDouble())
+private fun qToUnit(q: Double, minQ: Double = 0.1, maxQ: Double = 15.0): Float {
+  val lo = minQ.coerceAtLeast(0.05)
+  val hi = maxQ.coerceAtLeast(lo + 0.1)
+  return (ln(q.coerceIn(lo, hi) / lo) / ln(hi / lo)).toFloat()
+}
+private fun unitToQ(u: Float, minQ: Double = 0.1, maxQ: Double = 15.0): Double {
+  val lo = minQ.coerceAtLeast(0.05)
+  val hi = maxQ.coerceAtLeast(lo + 0.1)
+  return lo * (hi / lo).pow(u.coerceIn(0f, 1f).toDouble())
+}
+
+@Preview(name = "PEQ Editor Light", widthDp = 412)
+@Composable
+private fun PeqEditorLightPreview() =
+  OpenEqPreview(dark = false) {
+    PeqEditorPanel(
+      bands = defaultStarterBands(),
+      selectedBandIndex = 0,
+      preampDb = -2.0,
+      autoPreamp = true,
+      allowedTypes = setOf(FilterType.PK, FilterType.LSQ, FilterType.HSQ),
+      minGain = -12.0,
+      maxGain = 12.0,
+      onSelectBand = {},
+      onUpdateBand = { _, _ -> },
+      onAddBand = {},
+      onRemoveBand = {},
+      onAutoPreampChange = {},
+      onPreampChange = {},
+      onResetFlat = {},
+    )
+  }
+
+@Preview(name = "AutoEQ Dark", widthDp = 412)
+@Composable
+private fun AutoEqDarkPreview() =
+  OpenEqPreview(dark = true) {
+    AutoEqPanel(
+      iem = StarterLibrary.iems.first(),
+      target = StarterLibrary.harmanInEar,
+      targetAdjustment = TargetAdjustment(),
+      config = AutoEqConfig(),
+      running = false,
+      summary = "Error reduced 3.84 dB → 0.42 dB (8 bands)",
+      onTargetAdjustment = {},
+      onConfigChange = {},
+      onRunAutoEq = {},
+    )
+  }

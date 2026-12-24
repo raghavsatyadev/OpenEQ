@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every USB vendor id in the device catalog. Android wants decimal values. -->
+<resources>
+    <usb-device vendor-id="260" />
+    <usb-device vendor-id="283" />
+    <usb-device vendor-id="285" />
+    <usb-device vendor-id="1633" />
+    <usb-device vendor-id="1635" />
+    <usb-device vendor-id="1638" />
+    <usb-device vendor-id="1890" />
+    <usb-device vendor-id="2313" />
+    <usb-device vendor-id="2578" />
+    <usb-device vendor-id="3468" />
+    <usb-device vendor-id="5418" />
+    <usb-device vendor-id="6790" />
+    <usb-device vendor-id="10610" />
+    <usb-device vendor-id="12230" />
+    <usb-device vendor-id="12722" />
+    <usb-device vendor-id="13058" />
+    <usb-device vendor-id="13502" />
+    <usb-device vendor-id="13784" />
+    <usb-device vendor-id="13991" />
+    <usb-device vendor-id="14139" />
+    <usb-device vendor-id="24769" />
+    <usb-device vendor-id="24801" />
+    <usb-device vendor-id="46149" />
+    <usb-device vendor-id="46157" />
+</resources>

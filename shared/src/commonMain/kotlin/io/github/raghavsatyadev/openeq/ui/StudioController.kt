@@ -1,0 +1,460 @@
+package io.github.raghavsatyadev.openeq.ui
+
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.openeq.OpenEqServices
+import io.github.raghavsatyadev.openeq.ai.AiConfig
+import io.github.raghavsatyadev.openeq.ai.TastePreset
+import io.github.raghavsatyadev.openeq.ai.toAiConfig
+import io.github.raghavsatyadev.openeq.ai.toEntity
+import io.github.raghavsatyadev.openeq.audio.AudioSource
+import io.github.raghavsatyadev.openeq.audio.WavClip
+import io.github.raghavsatyadev.openeq.data.ProfileSource
+import io.github.raghavsatyadev.openeq.data.SavedProfile
+import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
+import io.github.raghavsatyadev.openeq.device.ExtraChange
+import io.github.raghavsatyadev.openeq.device.HardwareLinkState
+import io.github.raghavsatyadev.openeq.dsp.AutoEqConfig
+import io.github.raghavsatyadev.openeq.dsp.AutoEqSolver
+import io.github.raghavsatyadev.openeq.dsp.BiquadMath
+import io.github.raghavsatyadev.openeq.dsp.EasyEqMapper
+import io.github.raghavsatyadev.openeq.dsp.EasyEqState
+import io.github.raghavsatyadev.openeq.dsp.EqBand
+import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
+import io.github.raghavsatyadev.openeq.dsp.EqProfile
+import io.github.raghavsatyadev.openeq.dsp.FilterType
+import io.github.raghavsatyadev.openeq.dsp.FrCurve
+import io.github.raghavsatyadev.openeq.dsp.FrMath
+import io.github.raghavsatyadev.openeq.dsp.ImportedContent
+import io.github.raghavsatyadev.openeq.dsp.Normalization
+import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
+import io.github.raghavsatyadev.openeq.dsp.roundTo
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Orchestrates studio editing, safety evaluation, AI Taste tuning, audio demo, and library state. */
+class StudioController(
+  private val services: OpenEqServices,
+  private val scope: CoroutineScope,
+) {
+  private val _state = MutableStateFlow(StudioUiState())
+  val state: StateFlow<StudioUiState> = _state.asStateFlow()
+
+  private val hardware =
+    StudioHardwareBridge(services, scope, _state, ::syncAudioEq, ::resetEqFlat, ::toast)
+
+  private var autoEqJob: Job? = null
+  private var tasteJob: Job? = null
+  private var loadedClip: WavClip? = null
+
+  init {
+    scope.launch { services.prefs.theme.collect { t -> _state.update { it.copy(theme = t) } } }
+    scope.launch { services.prefs.onboardingComplete.collect { done -> _state.update { it.copy(onboardingComplete = done) } } }
+    scope.launch { services.prefs.normalization.collect { n -> _state.update { it.copy(normalization = n) } } }
+    scope.launch { services.audio.state.collect { a -> _state.update { it.copy(audioState = a) } } }
+    scope.launch { services.link.finder.state.collect { scan -> _state.update { it.copy(deviceScan = scan) } } }
+    scope.launch { services.repository.storage.collect { st -> _state.update { it.copy(storageState = st) } } }
+    scope.launch { services.repository.profiles.collect { list -> _state.update { it.copy(savedProfiles = list) } } }
+    scope.launch { services.repository.deviceHistory.collect { list -> _state.update { it.copy(deviceHistory = list) } } }
+    scope.launch { services.repository.aiSettings.collect { ent -> _state.update { it.copy(aiConfig = ent.toAiConfig()) } } }
+    scope.launch {
+      services.repository.curves.collect { list ->
+        _state.update { cur ->
+          val wantedIem = services.prefs.selectedIem.value
+          val wantedTarget = services.prefs.selectedTarget.value
+          val iem = list.firstOrNull { !it.curve.isTarget && it.curve.displayName == wantedIem }?.curve ?: cur.selectedIem
+          val target = list.firstOrNull { it.curve.isTarget && it.curve.name == wantedTarget }?.curve ?: cur.selectedTarget
+          cur.copy(libraryCurves = list, selectedIem = iem, selectedTarget = target)
+        }
+      }
+    }
+    scope.launch {
+      services.link.state.collect { link ->
+        val pulledBands = (link as? HardwareLinkState.Connected)?.session?.bands
+        val pulledPreamp = (link as? HardwareLinkState.Connected)?.session?.preamp
+        _state.update { cur ->
+          val loadFromDevice =
+            cur.linkState !is HardwareLinkState.Connected &&
+              link is HardwareLinkState.Connected &&
+              !pulledBands.isNullOrEmpty()
+          val next =
+            if (loadFromDevice) {
+              val bands = pulledBands!!
+              cur.copy(
+                linkState = link,
+                profileName = link.session.device.name,
+                bands = bands,
+                preampDb = pulledPreamp ?: BiquadMath.autoPreamp(bands),
+                autoPreamp = pulledPreamp == null,
+                selectedBandIndex = bands.indices.firstOrNull(),
+              )
+            } else {
+              cur.copy(linkState = link)
+            }
+          next.copy(safety = recomputeSafety(next))
+        }
+        syncAudioEq()
+      }
+    }
+    scope.launch {
+      val aiStatus = withContext(Dispatchers.Default) { services.tasteTuner.onDeviceStatus() }
+      _state.update { it.copy(onDeviceAiStatus = aiStatus) }
+    }
+  }
+
+  fun setTheme(mode: AppThemeMode) = services.prefs.setTheme(mode)
+  fun completeOnboarding() = services.prefs.setOnboardingComplete(true)
+  fun rerunOnboarding() = services.prefs.setOnboardingComplete(false)
+  fun setDestination(dest: MainDestination) = _state.update { it.copy(activeDestination = dest) }
+  fun setStudioSection(section: StudioSection) = _state.update { it.copy(studioSection = section) }
+  fun clearSnackbar() = _state.update { it.copy(snackbar = null) }
+  fun openExportModal() = _state.update { it.copy(exportModalProfile = it.currentProfile) }
+  fun closeExportModal() = _state.update { it.copy(exportModalProfile = null) }
+  fun setImportDialog(open: Boolean) = _state.update { it.copy(importDialogOpen = open) }
+
+  fun selectIem(curve: FrCurve) {
+    services.prefs.setSelectedIem(curve.displayName)
+    _state.update { it.copy(selectedIem = curve) }
+  }
+
+  fun selectTarget(curve: FrCurve) {
+    services.prefs.setSelectedTarget(curve.name)
+    _state.update { it.copy(selectedTarget = curve) }
+  }
+
+  fun setTargetAdjustment(adj: TargetAdjustment) = _state.update { it.copy(targetAdjustment = adj) }
+  fun setNormalization(norm: Normalization) = services.prefs.setNormalization(norm)
+
+  fun toggleGraphOverlay(measured: Boolean? = null, target: Boolean? = null, eq: Boolean? = null, delta: Boolean? = null, lr: Boolean? = null) =
+    _state.update {
+      it.copy(
+        showMeasured = measured ?: it.showMeasured,
+        showTarget = target ?: it.showTarget,
+        showEqCurve = eq ?: it.showEqCurve,
+        showDeltaFill = delta ?: it.showDeltaFill,
+        showChannelsLR = lr ?: it.showChannelsLR,
+      )
+    }
+
+  fun selectBand(index: Int?) = _state.update { it.copy(selectedBandIndex = index) }
+
+  fun updateBand(index: Int, transform: (EqBand) -> EqBand) = mutateBands { list ->
+    if (index !in list.indices) list
+    else list.toMutableList().also { it[index] = transform(it[index]) }
+  }
+
+  fun addBand() {
+    val maxBands = _state.value.connectedSession?.constraints?.maxFilters ?: 20
+    if (_state.value.bands.size >= maxBands) {
+      toast("Hardware limit reached ($maxBands bands)")
+      return
+    }
+    mutateBands { list ->
+      val nextFreq =
+        listOf(80.0, 200.0, 500.0, 1500.0, 4000.0, 6500.0, 10_000.0)
+          .firstOrNull { candidate -> list.none { abs(it.freq - candidate) < candidate * 0.25 } }
+          ?: 1000.0
+      list + EqBand(FilterType.PK, nextFreq, 0.0, 1.4, true)
+    }
+    _state.update { it.copy(selectedBandIndex = it.bands.lastIndex) }
+  }
+
+  fun removeBand(index: Int) = mutateBands { list ->
+    if (index !in list.indices || list.size <= 1) list else list.filterIndexed { i, _ -> i != index }
+  }
+
+  fun resetEqFlat() {
+    mutateBands { defaultStarterBands() }
+    _state.update { it.copy(easyEq = EasyEqState(), activeTastePresetId = null, profileName = "Flat EQ") }
+  }
+
+  fun setAutoPreamp(enabled: Boolean) {
+    _state.update { cur ->
+      val preamp = if (enabled) BiquadMath.autoPreamp(cur.bands) else cur.preampDb
+      val next = cur.copy(autoPreamp = enabled, preampDb = preamp)
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+  }
+
+  fun setPreamp(db: Double) {
+    val clamped = roundTo(db.coerceIn(-24.0, 0.0), 1)
+    _state.update { cur ->
+      val next = cur.copy(autoPreamp = false, preampDb = clamped)
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+  }
+
+  fun applySafePreamp() = setAutoPreamp(true)
+
+  fun updateEasyEq(nextEasy: EasyEqState) {
+    val session = _state.value.connectedSession
+    val types = session?.constraints?.types ?: setOf(FilterType.PK, FilterType.LSQ, FilterType.HSQ)
+    val maxBands = session?.constraints?.maxFilters ?: 10
+    val bands = EasyEqMapper.toBands(nextEasy, types, maxBands).ifEmpty { defaultStarterBands() }
+    _state.update { cur ->
+      val preamp = if (cur.autoPreamp) BiquadMath.autoPreamp(bands) else cur.preampDb
+      val next = cur.copy(easyEq = nextEasy, bands = bands, preampDb = preamp, selectedBandIndex = bands.indices.firstOrNull())
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+  }
+
+  fun setTastePrompt(text: String) = _state.update { it.copy(tastePrompt = text) }
+
+  fun generateTastePresets(overridePrompt: String? = null) {
+    val prompt = (overridePrompt ?: _state.value.tastePrompt).trim()
+    if (overridePrompt != null) _state.update { it.copy(tastePrompt = prompt) }
+    tasteJob?.cancel()
+    tasteJob =
+      scope.launch {
+        _state.update { it.copy(tasteBusy = true, tasteNote = null) }
+        val cur = _state.value
+        val session = cur.connectedSession
+        val result =
+          withContext(Dispatchers.Default) {
+            services.tasteTuner.generate(
+              prompt = prompt,
+              iemName = cur.selectedIem.displayName,
+              config = cur.aiConfig,
+              constraints = session?.constraints,
+              experimentalDevice = session?.experimental == true,
+              sendsPreamp = session?.sendsPreamp ?: true,
+            )
+          }
+        _state.update {
+          it.copy(
+            tasteBusy = false,
+            tastePresets = result.presets,
+            tasteEngineLabel = result.engineLabel,
+            tasteNote = result.note,
+          )
+        }
+        (result.presets.getOrNull(1) ?: result.presets.firstOrNull())?.let(::applyTastePreset)
+      }
+  }
+
+  fun applyTastePreset(preset: TastePreset) {
+    _state.update { cur ->
+      val next =
+        cur.copy(
+          profileName = preset.title,
+          bands = preset.bands.ifEmpty { defaultStarterBands() },
+          preampDb = preset.preamp,
+          autoPreamp = true,
+          activeTastePresetId = preset.id,
+          selectedBandIndex = preset.bands.indices.firstOrNull(),
+        )
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+  }
+
+  fun saveAiConfig(config: AiConfig) {
+    scope.launch {
+      runCatching { services.repository.saveAiSettings(config.toEntity()) }
+        .onSuccess { toast("AI settings saved encrypted") }
+        .onFailure { toast(it.message ?: "Could not save AI settings") }
+    }
+  }
+
+  fun updateAutoEqConfig(config: AutoEqConfig) = _state.update { it.copy(autoEqConfig = config) }
+
+  fun runAutoEq() {
+    autoEqJob?.cancel()
+    autoEqJob =
+      scope.launch {
+        _state.update { it.copy(autoEqRunning = true, autoEqSummary = null) }
+        val cur = _state.value
+        val session = cur.connectedSession
+        val effectiveConfig =
+          if (session != null) {
+            cur.autoEqConfig.copy(
+              maxBands = cur.autoEqConfig.maxBands.coerceAtMost(session.constraints.maxFilters),
+              minGain = session.constraints.minGain,
+              maxGain = session.constraints.maxGain,
+              minQ = session.constraints.minQ.coerceAtLeast(0.3),
+              maxQ = session.constraints.maxQ.coerceAtMost(6.0),
+              filterTypes = session.constraints.types,
+              normalization = cur.normalization,
+            )
+          } else {
+            cur.autoEqConfig.copy(normalization = cur.normalization)
+          }
+        val adjustedTarget = FrMath.adjustTarget(cur.selectedTarget, cur.targetAdjustment)
+        val result = withContext(Dispatchers.Default) { AutoEqSolver.solve(cur.selectedIem, adjustedTarget, effectiveConfig) }
+        _state.update { state ->
+          val next =
+            state.copy(
+              autoEqRunning = false,
+              autoEqSummary =
+                "Error reduced ${roundTo(result.errorBefore, 2)} dB → ${roundTo(result.errorAfter, 2)} dB (${result.profile.bands.size} bands)",
+              profileName = result.profile.name,
+              bands = result.profile.bands.ifEmpty { defaultStarterBands() },
+              preampDb = result.profile.preamp,
+              autoPreamp = true,
+              activeTastePresetId = null,
+              selectedBandIndex = result.profile.bands.indices.firstOrNull(),
+            )
+          next.copy(safety = recomputeSafety(next))
+        }
+        syncAudioEq()
+      }
+  }
+
+  // Hardware delegation
+  fun scanDevices(includeBle: Boolean = false) = hardware.scanDevices(includeBle)
+  fun onDeviceTapped(device: DeviceDescriptor) = hardware.onDeviceTapped(device)
+  fun dismissModelPicker() = hardware.dismissModelPicker()
+  fun connectDevice(device: DeviceDescriptor, modelName: String?) = hardware.connectDevice(device, modelName)
+  fun connectNetworkDevice(address: String, modelName: String) = hardware.connectNetworkDevice(address, modelName)
+  fun disconnectDevice() = hardware.disconnectDevice()
+  fun pullFromDevice() = hardware.pullFromDevice()
+  fun requestPushToDevice(slot: Int? = null, activate: Boolean = true) = hardware.requestPushToDevice(slot, activate)
+  fun dismissPushConfirmation() = hardware.dismissPushConfirmation()
+  fun confirmDangerousPush() = hardware.confirmDangerousPush()
+  fun restoreDeviceOriginal() = hardware.restoreDeviceOriginal()
+  fun resetDeviceFlat() = hardware.resetDeviceFlat()
+  fun selectDeviceSlot(slot: Int) = hardware.selectDeviceSlot(slot)
+  fun updateDeviceExtra(change: ExtraChange) = hardware.updateDeviceExtra(change)
+
+  // Audio demo
+  fun togglePinkNoise() = toggleDemo(AudioSource.PinkNoise)
+  fun toggleTone() = toggleDemo(AudioSource.Tone(_state.value.demoToneHz))
+  fun toggleSweep() = toggleDemo(AudioSource.Sweep())
+  fun toggleLoadedTrack() { loadedClip?.let { toggleDemo(AudioSource.Track(it)) } }
+  fun setDemoToneHz(hz: Double) {
+    val clamped = hz.coerceIn(20.0, 20_000.0)
+    _state.update { it.copy(demoToneHz = clamped) }
+    if (_state.value.audioState.playing is AudioSource.Tone) services.audio.play(AudioSource.Tone(clamped))
+  }
+  fun setDemoEqEnabled(enabled: Boolean) = services.audio.setEqEnabled(enabled)
+  fun setDemoVolume(volume: Double) = services.audio.setVolume(volume)
+  fun stopDemo() = services.audio.stop()
+
+  fun loadWavTrack(name: String, bytes: ByteArray) {
+    scope.launch {
+      val parsed = withContext(Dispatchers.Default) { runCatching { WavClip.parse(name, bytes) }.getOrNull() }
+      if (parsed == null) {
+        toast("Could not read WAV file (uncompressed PCM/Float WAV supported)")
+      } else {
+        loadedClip = parsed
+        _state.update { it.copy(demoTrackName = name) }
+        services.audio.play(AudioSource.Track(parsed))
+      }
+    }
+  }
+
+  private fun toggleDemo(source: AudioSource) {
+    val playing = _state.value.audioState.playing
+    if (playing != null && playing::class == source::class) services.audio.stop()
+    else {
+      syncAudioEq()
+      services.audio.play(source)
+    }
+  }
+
+  // Library, import & deep links
+  fun retryOpenStorage() {
+    scope.launch { services.repository.open() }
+  }
+
+  fun saveCurrentProfile(customName: String? = null) {
+    val cur = _state.value
+    val finalName = customName?.trim()?.ifBlank { null } ?: cur.profileName.ifBlank { "Custom EQ" }
+    if (customName != null) _state.update { it.copy(profileName = finalName) }
+    val profileToSave = cur.currentProfile.copy(name = finalName)
+    val source = if (cur.activeTastePresetId != null) ProfileSource.Taste else ProfileSource.Manual
+    scope.launch {
+      runCatching { services.repository.saveProfile(profileToSave, source, cur.selectedIem.displayName, cur.selectedTarget.name) }
+        .onSuccess { toast("Saved \"$finalName\"") }
+        .onFailure { toast(it.message ?: "Could not save profile") }
+    }
+  }
+
+  fun loadSavedProfile(saved: SavedProfile) = loadProfileDirectly(saved.profile, "Loaded \"${saved.profile.name}\"")
+  fun toggleFavorite(id: Long, favorite: Boolean) { scope.launch { runCatching { services.repository.setFavorite(id, favorite) } } }
+  fun deleteSavedProfile(id: Long) { scope.launch { runCatching { services.repository.deleteProfile(id) } } }
+  fun deleteImportedCurve(id: Long) { scope.launch { runCatching { services.repository.deleteCurve(id) } } }
+
+  fun importText(text: String, fallbackName: String = "Imported") {
+    scope.launch {
+      when (val parsed = withContext(Dispatchers.Default) { EqFormatCodec.import(text, fallbackName) }) {
+        is ImportedContent.Profiles -> {
+          val first = parsed.items.first().profile
+          loadProfileDirectly(first, "Imported EQ \"${first.name}\"")
+          runCatching { services.repository.saveProfile(first, ProfileSource.Import) }
+        }
+        is ImportedContent.GraphicEq -> {
+          val fitted = withContext(Dispatchers.Default) { EqFormatCodec.fitGraphicEq(parsed) }
+          loadProfileDirectly(fitted.profile, "Fitted GraphicEQ into ${fitted.profile.bands.size} bands")
+        }
+        is ImportedContent.Measurement -> {
+          runCatching { services.repository.saveCurve(parsed.curve) }
+          if (parsed.curve.isTarget) selectTarget(parsed.curve) else selectIem(parsed.curve)
+          toast("Imported FR curve \"${parsed.curve.displayName}\"")
+        }
+        is ImportedContent.Unknown -> toast(parsed.reason)
+      }
+      _state.update { it.copy(importDialogOpen = false) }
+    }
+  }
+
+  fun handleDeepLink(uri: String) {
+    val parsed = EqFormatCodec.parseShareLink(uri) ?: return
+    loadProfileDirectly(parsed.profile, "Opened shared EQ \"${parsed.profile.name.ifBlank { "Shared EQ" }}\"")
+  }
+
+  fun handleUsbAttached() = scanDevices(includeBle = false)
+
+  private fun loadProfileDirectly(profile: EqProfile, toastMsg: String) {
+    val safeBands = profile.bands.ifEmpty { defaultStarterBands() }
+    val shouldAutoPreamp = profile.preamp >= 0.0 && safeBands.any { it.isAudible && it.type.usesGain && it.gain > 0.0 }
+    val safePreamp =
+      if (shouldAutoPreamp) BiquadMath.autoPreamp(safeBands)
+      else if (profile.preamp.isFinite()) profile.preamp.coerceIn(-24.0, 0.0)
+      else 0.0
+    _state.update { cur ->
+      val next =
+        cur.copy(
+          profileName = profile.name.ifBlank { "Imported EQ" },
+          bands = safeBands,
+          preampDb = safePreamp,
+          autoPreamp = shouldAutoPreamp,
+          selectedBandIndex = safeBands.indices.firstOrNull(),
+          activeDestination = MainDestination.STUDIO,
+        )
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+    toast(toastMsg)
+  }
+
+  private fun mutateBands(transform: (List<EqBand>) -> List<EqBand>) {
+    _state.update { cur ->
+      val updated = transform(cur.bands)
+      val preamp = if (cur.autoPreamp) BiquadMath.autoPreamp(updated) else cur.preampDb
+      val next = cur.copy(bands = updated, preampDb = preamp, activeTastePresetId = null)
+      next.copy(safety = recomputeSafety(next))
+    }
+    syncAudioEq()
+  }
+
+  private fun syncAudioEq() {
+    val cur = _state.value
+    val preamp = if (cur.autoPreamp) BiquadMath.autoPreamp(cur.bands) else cur.preampDb
+    services.audio.setEq(cur.bands, preamp)
+  }
+
+  fun showToast(message: String) = toast(message)
+
+  private fun toast(message: String) = _state.update { it.copy(snackbar = message) }
+}

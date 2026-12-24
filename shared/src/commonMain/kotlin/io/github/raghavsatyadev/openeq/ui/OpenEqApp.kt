@@ -96,6 +96,7 @@ fun OpenEqApp(
         onToggleFavorite = controller::toggleFavorite,
         onDeleteProfile = controller::deleteSavedProfile,
         onSelectIem = controller::selectIem,
+        onDownloadIem = controller::downloadIem,
         onOpenIemPicker = controller::openIemPicker,
         onDismissIemPicker = controller::dismissIemPicker,
         onIemNotListed = controller::markIemNotListed,

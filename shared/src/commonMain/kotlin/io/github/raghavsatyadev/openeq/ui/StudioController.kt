@@ -9,6 +9,7 @@ import io.github.raghavsatyadev.openeq.ai.toEntity
 import io.github.raghavsatyadev.openeq.audio.AudioSource
 import io.github.raghavsatyadev.openeq.audio.WavClip
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
+import io.github.raghavsatyadev.openeq.data.IemEntry
 import io.github.raghavsatyadev.openeq.data.ProfileSource
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
@@ -60,7 +61,7 @@ class StudioController(
   private val hardware =
     StudioHardwareBridge(services, scope, _state, ::syncAudioEq, ::resetEqFlat, ::toast)
 
-  private val iemChoice = IemChoiceBridge(services, _state, ::solveAutoEq)
+  private val iemChoice = IemChoiceBridge(services, scope, _state, ::solveAutoEq)
   private val eqLoads = EqLoadBridge(services.prefs, _state, ::syncAudioEq)
 
   private var autoEqJob: Job? = null
@@ -151,6 +152,7 @@ class StudioController(
   fun setImportDialog(open: Boolean) = _state.update { it.copy(importDialogOpen = open) }
 
   fun selectIem(curve: FrCurve) = iemChoice.select(curve)
+  fun downloadIem(entry: IemEntry) = iemChoice.download(entry)
   fun openIemPicker() = iemChoice.open(IemPickerReason.Change)
   fun dismissIemPicker() = iemChoice.dismiss()
   fun markIemNotListed() = iemChoice.markNotListed()

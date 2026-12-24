@@ -63,6 +63,7 @@ fun LibraryScreen(
   onToggleFavorite: (Long, Boolean) -> Unit,
   onDeleteProfile: (Long) -> Unit,
   onSelectIem: (FrCurve) -> Unit,
+  onFindIem: () -> Unit = {},
   onSelectTarget: (FrCurve) -> Unit,
   onDeleteCurve: (Long) -> Unit,
   modifier: Modifier = Modifier,
@@ -165,7 +166,19 @@ fun LibraryScreen(
     }
 
     // IEM Curves
-    Text("IEM & Headphone Curves", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = "IEM & Headphone Curves",
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+      )
+      TextButton(onClick = onFindIem) { Text("Find your IEM", maxLines = 1, softWrap = false) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       iems.forEachIndexed { idx, entry ->
         val selected = entry.curve.displayName == selectedIem.displayName

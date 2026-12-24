@@ -218,6 +218,7 @@ fun OpenEqShell(
             onToggleFavorite = latestActions.onToggleFavorite,
             onDeleteProfile = latestActions.onDeleteProfile,
             onSelectIem = latestActions.onSelectIem,
+            onFindIem = latestActions.onOpenIemPicker,
             onSelectTarget = latestActions.onSelectTarget,
             onDeleteCurve = latestActions.onDeleteCurve,
           )
@@ -322,8 +323,11 @@ fun OpenEqShell(
     IemPickerDialog(
       request = request,
       curves = state.libraryCurves,
+      database = state.iemDatabase,
+      download = state.iemDownload,
       current = state.confirmedIem,
       onSelect = actions.onSelectIem,
+      onDownload = actions.onDownloadIem,
       onImport = { actions.onSetImportDialog(true) },
       onNotListed = actions.onIemNotListed,
       onDismiss = actions.onDismissIemPicker,

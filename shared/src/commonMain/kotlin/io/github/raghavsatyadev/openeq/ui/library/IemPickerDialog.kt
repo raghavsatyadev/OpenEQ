@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,9 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.openeq.data.IemEntry
 import io.github.raghavsatyadev.openeq.data.LibraryCurve
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
+import io.github.raghavsatyadev.openeq.ui.IemDownload
 import io.github.raghavsatyadev.openeq.ui.IemPickerReason
 import io.github.raghavsatyadev.openeq.ui.IemPickerRequest
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
@@ -48,20 +51,29 @@ import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 fun IemPickerDialog(
   request: IemPickerRequest,
   curves: List<LibraryCurve>,
+  database: List<IemEntry>,
+  download: IemDownload?,
   current: FrCurve?,
   onSelect: (FrCurve) -> Unit,
+  onDownload: (IemEntry) -> Unit,
   onImport: () -> Unit,
   onNotListed: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
   var query by remember { mutableStateOf("") }
-  val matches =
+  // The shipped sample shapes are not real IEMs, so they stay in the library only.
+  val saved =
     remember(curves, query) {
-      curves
-        .filter { !it.curve.isTarget && it.curve.displayName.contains(query.trim(), ignoreCase = true) }
-        .sortedBy { it.id == null }
+      curves.filter { it.id != null && !it.curve.isTarget && it.curve.displayName.contains(query.trim(), ignoreCase = true) }
     }
+  val found =
+    remember(curves, database, query) {
+      val owned = curves.mapTo(mutableSetOf()) { it.curve.displayName }
+      val words = IemEntry.words(query)
+      database.filter { it.curveName !in owned && it.matches(words) }
+    }
+  val modelCount = remember(database) { database.distinctBy { it.name }.size }
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -83,12 +95,32 @@ fun IemPickerDialog(
           value = query,
           onValueChange = { query = it },
           modifier = Modifier.fillMaxWidth(),
-          label = { Text("Search your curves") },
+          label = { Text(if (modelCount == 0) "Search IEMs" else "Search $modelCount IEMs") },
           singleLine = true,
         )
-        LazyColumn(Modifier.heightIn(max = 240.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          items(matches) { entry -> IemRow(entry, entry.curve.displayName == current?.displayName) { onSelect(entry.curve) } }
-          if (matches.isEmpty()) {
+        if (download?.failed == true) {
+          Text(
+            text = "Could not download ${download.entry.name}. Check your internet connection and tap it again.",
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.error,
+          )
+        }
+        LazyColumn(
+          modifier = Modifier.weight(1f, fill = false).heightIn(max = 320.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          items(saved, key = { "saved ${it.id}" }) { entry ->
+            IemRow(entry.curve.displayName, "In your library", selected = entry.curve.displayName == current?.displayName) {
+              onSelect(entry.curve)
+            }
+          }
+          items(found, key = { it.curveName }) { entry ->
+            val loading = download?.entry == entry && !download.failed
+            IemRow(entry.name, if (loading) "Downloading…" else "Measured by ${entry.credit}", loading = loading) {
+              if (!loading) onDownload(entry)
+            }
+          }
+          if (saved.isEmpty() && found.isEmpty() && query.isNotBlank()) {
             item { Text("No match. Import a measurement of your IEM.", style = MaterialTheme.typography.bodySmall) }
           }
         }
@@ -106,8 +138,10 @@ fun IemPickerDialog(
 
 @Composable
 private fun IemRow(
-  entry: LibraryCurve,
-  selected: Boolean,
+  title: String,
+  note: String,
+  selected: Boolean = false,
+  loading: Boolean = false,
   onClick: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
@@ -123,14 +157,15 @@ private fun IemRow(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Column(Modifier.weight(1f)) {
-        Text(entry.curve.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-          text = if (entry.id == null) "Sample shape, not a real IEM" else "Imported measurement",
+          text = note,
           style = MaterialTheme.typography.bodySmall,
           color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         )
       }
       if (selected) Icon(OpenEqIcons.CheckCircle, contentDescription = "Current", tint = scheme.primary)
+      if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
     }
   }
 }
@@ -159,22 +194,32 @@ fun CurrentIemRow(
 
 @Preview(name = "IEM Picker Light", widthDp = 412, heightDp = 840)
 @Composable
-private fun IemPickerLightPreview() = PickerPreview(dark = false, IemPickerReason.DeviceLinked)
+private fun IemPickerLightPreview() = PickerPreview(dark = false, IemPickerReason.DeviceLinked, failed = false)
 
 @Preview(name = "IEM Picker Dark", widthDp = 412, heightDp = 840)
 @Composable
-private fun IemPickerDarkPreview() = PickerPreview(dark = true, IemPickerReason.BeforeAutoEq)
+private fun IemPickerDarkPreview() = PickerPreview(dark = true, IemPickerReason.BeforeAutoEq, failed = true)
 
 @Composable
 private fun PickerPreview(
   dark: Boolean,
   reason: IemPickerReason,
+  failed: Boolean,
 ) = OpenEqPreview(dark = dark) {
+  val database =
+    listOf(
+      IemEntry("Moondrop Blessing 2", "oratory1990", "oratory1990/in-ear"),
+      IemEntry("Moondrop Blessing 2 Dusk", "Super Review", "Super Review/in-ear"),
+      IemEntry("Truthear Zero", "HypetheSonics on GRAS RA0045", "HypetheSonics/GRAS RA0045 in-ear"),
+    )
   IemPickerDialog(
     request = IemPickerRequest(reason, "CrinEar Protocol Max"),
-    curves = StarterLibrary.all.map { LibraryCurve(null, it) },
+    curves = listOf(LibraryCurve(1, StarterLibrary.iems[1])),
+    database = database,
+    download = IemDownload(database[1], failed),
     current = StarterLibrary.iems[1],
     onSelect = {},
+    onDownload = {},
     onImport = {},
     onNotListed = {},
     onDismiss = {},

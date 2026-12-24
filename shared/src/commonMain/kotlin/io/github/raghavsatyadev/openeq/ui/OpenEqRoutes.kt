@@ -12,6 +12,7 @@ import io.github.raghavsatyadev.openeq.device.ExtraChange
 import io.github.raghavsatyadev.openeq.dsp.AutoEqConfig
 import io.github.raghavsatyadev.openeq.dsp.EasyEqState
 import io.github.raghavsatyadev.openeq.dsp.EqBand
+import io.github.raghavsatyadev.openeq.data.IemEntry
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
@@ -100,6 +101,7 @@ data class OpenEqShellActions(
   val onToggleFavorite: (Long, Boolean) -> Unit = { _, _ -> },
   val onDeleteProfile: (Long) -> Unit = {},
   val onSelectIem: (FrCurve) -> Unit = {},
+  val onDownloadIem: (IemEntry) -> Unit = {},
   val onOpenIemPicker: () -> Unit = {},
   val onDismissIemPicker: () -> Unit = {},
   val onIemNotListed: () -> Unit = {},

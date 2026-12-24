@@ -7,6 +7,9 @@ OpenEQ includes data and protocol knowledge from these projects.
 The Harman in-ear 2019 and Diffuse field (ISO 11904-1) target curves are resampled from
 https://github.com/jaakkopasanen/AutoEq.
 
+The list of earphones in the IEM picker (`iem_index.txt`) comes from the same project. When you pick
+one, the app downloads that measurement from the AutoEq repository. Each entry names who measured it.
+
 MIT License
 
 Copyright (c) 2018-2022 Jaakko Pasanen

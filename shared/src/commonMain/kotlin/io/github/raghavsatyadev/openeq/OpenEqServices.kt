@@ -5,6 +5,7 @@ import io.github.raghavsatyadev.appkit.diagnostics.LogLevel
 import io.github.raghavsatyadev.openeq.ai.TasteTunerService
 import io.github.raghavsatyadev.openeq.audio.AudioDemoEngine
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
+import io.github.raghavsatyadev.openeq.data.IemDatabase
 import io.github.raghavsatyadev.openeq.data.OpenEqPrefs
 import io.github.raghavsatyadev.openeq.data.OpenEqRepository
 import io.github.raghavsatyadev.openeq.data.StorageUnavailableException
@@ -31,6 +32,7 @@ class OpenEqServices(
 
   val link = DeviceLinkController(transports, scope, ::remember)
   val tasteTuner = TasteTunerService()
+  val iemDatabase = IemDatabase()
   /** Process-scoped studio controller so Android rotation/unfold never wipes unsaved EQ edits. */
   val studio: StudioController by lazy { StudioController(this, scope) }
 

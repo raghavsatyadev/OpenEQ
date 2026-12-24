@@ -29,7 +29,7 @@ dependencyResolutionManagement {
     }
   }
   versionCatalogs {
-    create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.22") }
+    create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.26") }
   }
 }
 

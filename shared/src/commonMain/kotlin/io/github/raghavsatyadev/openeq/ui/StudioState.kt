@@ -7,6 +7,7 @@ import io.github.raghavsatyadev.openeq.ai.TastePreset
 import io.github.raghavsatyadev.openeq.audio.AudioDemoState
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
+import io.github.raghavsatyadev.openeq.data.IemEntry
 import io.github.raghavsatyadev.openeq.data.LibraryCurve
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.data.StorageState
@@ -74,6 +75,8 @@ data class StudioUiState(
   val chosenIem: String? = null,
   val deviceIems: Map<String, String> = emptyMap(),
   val iemPicker: IemPickerRequest? = null,
+  val iemDatabase: List<IemEntry> = emptyList(),
+  val iemDownload: IemDownload? = null,
   val selectedTarget: FrCurve = StarterLibrary.harmanInEar,
   val targetAdjustment: TargetAdjustment = TargetAdjustment(),
   val normalization: Normalization = Normalization(),

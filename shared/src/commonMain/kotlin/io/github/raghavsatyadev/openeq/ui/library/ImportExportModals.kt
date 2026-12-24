@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,17 +38,17 @@ import androidx.compose.ui.unit.dp
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
 import io.github.raghavsatyadev.openeq.dsp.EqProfile
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 
 private enum class ExportFormat(val label: String, val ext: String) {
   APO("EqualizerAPO", "txt"),
-  WAVELET("Wavelet 127-band", "txt"),
-  POWERAMP("Poweramp JSON", "json"),
-  SHARE_QR("Share Link + QR", "txt"),
+  WAVELET("Wavelet", "txt"),
+  POWERAMP("Poweramp", "json"),
+  SHARE_QR("Link + QR", "txt"),
 }
 
 /** Export modal: EqualizerAPO, Wavelet GraphicEQ, Poweramp JSON, and openeq:// Share QR. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExportProfileDialog(
   profile: EqProfile,
@@ -80,11 +77,13 @@ fun ExportProfileDialog(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          ExportFormat.entries.forEach { f ->
-            FilterChip(selected = format == f, onClick = { format = f }, label = { Text(f.label) })
-          }
-        }
+        ChoicePillGrid(
+          items = ExportFormat.entries,
+          columns = 2,
+          selected = { format == it },
+          label = { it.label },
+          onSelect = { format = it },
+        )
         if (format == ExportFormat.SHARE_QR) {
           val qrPainter = rememberQrCodePainter(payload)
           Box(
@@ -112,22 +111,33 @@ fun ExportProfileDialog(
       }
     },
     confirmButton = {
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      val btnPad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        TextButton(
+          onClick = onDismiss,
+          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        ) {
+          Text("Close", maxLines = 1, softWrap = false)
+        }
+        Spacer(Modifier.weight(1f))
         if (canSaveFile) {
-          FilledTonalButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }) {
-            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Save file", maxLines = 1, softWrap = false)
+          FilledTonalButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }, contentPadding = btnPad) {
+            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("Save", maxLines = 1, softWrap = false)
           }
         }
-        Button(onClick = { onCopy(payload) }) {
-          Icon(OpenEqIcons.Copy, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Button(onClick = { onCopy(payload) }, contentPadding = btnPad) {
+          Icon(OpenEqIcons.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(Modifier.width(5.dp))
           Text("Copy", maxLines = 1, softWrap = false)
         }
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
   )
 }
 

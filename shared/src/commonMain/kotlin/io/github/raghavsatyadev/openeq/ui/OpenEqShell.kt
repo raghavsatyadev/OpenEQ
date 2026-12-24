@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -396,7 +397,15 @@ private fun MainChrome(
       topBar = {
         TopAppBar(
           colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-          title = { Text("OpenEQ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+          title = {
+            Text(
+              text = "OpenEQ",
+              style = MaterialTheme.typography.titleLarge,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              softWrap = false,
+            )
+          },
           actions = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 8.dp)) {
               DeviceLinkPill(
@@ -420,7 +429,7 @@ private fun MainChrome(
                 selected = active == dest,
                 onClick = { onNavigate(dest) },
                 icon = { Icon(destIcon(dest), contentDescription = dest.label) },
-                label = { Text(dest.label) },
+                label = { Text(dest.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
               )
             }
           }
@@ -435,7 +444,7 @@ private fun MainChrome(
                 selected = active == dest,
                 onClick = { onNavigate(dest) },
                 icon = { Icon(destIcon(dest), contentDescription = dest.label) },
-                label = { Text(dest.label) },
+                label = { Text(dest.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
               )
             }
           }

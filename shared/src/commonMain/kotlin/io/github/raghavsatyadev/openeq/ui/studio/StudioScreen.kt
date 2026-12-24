@@ -3,9 +3,6 @@ package io.github.raghavsatyadev.openeq.ui.studio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -30,20 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.ui.StudioSection
 import io.github.raghavsatyadev.openeq.ui.StudioUiState
-import io.github.raghavsatyadev.openeq.ui.components.FrequencyGraphCard
-import io.github.raghavsatyadev.openeq.ui.components.SafetyBanner
-import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.ui.components.CurrentSoundCard
+import io.github.raghavsatyadev.openeq.ui.components.FrequencyGraphCard
+import io.github.raghavsatyadev.openeq.ui.components.ProfileActionsRow
+import io.github.raghavsatyadev.openeq.ui.components.SafetyBanner
 import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
 import io.github.raghavsatyadev.openeq.ui.sections
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
 /** Adaptive Studio screen: single column on phones (<840dp), 58%/42% split desk on Desktop/tablets. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudioScreen(
   state: StudioUiState,
@@ -145,45 +141,38 @@ fun StudioScreen(
 
   val controlsColumn: @Composable (Modifier) -> Unit = { colMod ->
     Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      val actionPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-      FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        if (session != null) {
-          Button(onClick = onPushToDevice, enabled = !state.isDeviceBusy, contentPadding = actionPadding) {
-            Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Push to ${session.device.name.take(16)}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-          }
-        }
-        FilledTonalButton(onClick = onSaveProfile, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+      if (session != null) {
+        Button(
+          onClick = onPushToDevice,
+          enabled = !state.isDeviceBusy,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
           Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text("Save", maxLines = 1, softWrap = false)
-        }
-        FilledTonalButton(onClick = onOpenImport, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text(if (beginner) "Import EQ profile" else "Import", maxLines = 1, softWrap = false)
-        }
-        FilledTonalButton(onClick = onOpenExport, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text("Export", maxLines = 1, softWrap = false)
+          Text("Push to ${session.device.name}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
       }
+      ProfileActionsRow(
+        onSave = onSaveProfile,
+        onImport = onOpenImport,
+        onExport = onOpenExport,
+      )
 
       CurrentIemRow(state.confirmedIem, onChangeIem)
 
       if (sections.size > 1) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
           sections.forEachIndexed { idx, sec ->
+            val selected = state.studioSection == sec
             SegmentedButton(
-              selected = state.studioSection == sec,
+              selected = selected,
               onClick = { onSelectSection(sec) },
               shape = SegmentedButtonDefaults.itemShape(index = idx, count = sections.size),
+              icon = {
+                if (sections.size <= 2) {
+                  SegmentedButtonDefaults.Icon(active = selected)
+                }
+              },
             ) {
               Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }

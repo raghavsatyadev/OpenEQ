@@ -3,16 +3,11 @@ package io.github.raghavsatyadev.openeq.ui.library
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,12 +41,12 @@ import io.github.raghavsatyadev.openeq.data.StorageState
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
+import io.github.raghavsatyadev.openeq.ui.components.ProfileActionsRow
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
 
 /** Saved PEQ Profiles + IEM / Target FR Curves Library with Import & Export actions. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
   profiles: List<SavedProfile>,
@@ -101,28 +96,12 @@ fun LibraryScreen(
           }
         }
       }
-      val actionPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-      FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Button(onClick = onSaveCurrent, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text("Save EQ", maxLines = 1, softWrap = false)
-        }
-        FilledTonalButton(onClick = onOpenImport, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text("Import", maxLines = 1, softWrap = false)
-        }
-        FilledTonalButton(onClick = onOpenExport, contentPadding = actionPadding) {
-          Icon(OpenEqIcons.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-          Text("Export", maxLines = 1, softWrap = false)
-        }
-      }
+      ProfileActionsRow(
+        onSave = onSaveCurrent,
+        onImport = onOpenImport,
+        onExport = onOpenExport,
+        primarySave = true,
+      )
 
     // Saved Profiles
     Text("Saved PEQ Profiles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -1,9 +1,9 @@
 package io.github.raghavsatyadev.openeq.ui.devices
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,9 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
 import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ConnectionType
@@ -49,6 +48,8 @@ import io.github.raghavsatyadev.openeq.device.ExtraChange
 import io.github.raghavsatyadev.openeq.device.HardwareLinkState
 import io.github.raghavsatyadev.openeq.device.transport.TransportStatus
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePill
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
@@ -59,7 +60,6 @@ import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
  * Hardware Linking & DAC Controls screen: USB HID, USB Serial, Bluetooth SPP/BLE, and Network.
  * Includes safety badges (Experimental, Write-only) and 1-tap Restore Original / Clear EQ.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DevicesScreen(
   linkState: HardwareLinkState,
@@ -136,29 +136,35 @@ fun DevicesScreen(
     // 2. Scan & Available Devices
     Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
       Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-          Column(Modifier.weight(1f)) {
-            Text("USB & Bluetooth Devices", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("Plug in a USB-C DAC or DSP IEM cable to link", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-          }
-          FilledTonalButton(onClick = onScanUsb) {
-            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Scan", maxLines = 1, softWrap = false)
-          }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text("USB & Bluetooth Devices", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+          Text("Plug in a USB-C DAC or scan Bluetooth LE to link", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
 
         val btNeedsPerm =
           scan.statuses[ConnectionType.BLUETOOTH_BLE] is TransportStatus.PermissionNeeded ||
             scan.statuses[ConnectionType.BLUETOOTH_SPP] is TransportStatus.PermissionNeeded
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedButton(onClick = onScanBle) {
-            Icon(OpenEqIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(if (ConnectionType.BLUETOOTH_BLE in scan.scanning) "Scanning BLE…" else "Scan Bluetooth LE", maxLines = 1, softWrap = false)
+        val compactPad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          FilledTonalButton(onClick = onScanUsb, modifier = Modifier.weight(1f), contentPadding = compactPad) {
+            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(6.dp))
+            Text("Scan USB", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
           }
-          if (btNeedsPerm) {
-            FilledTonalButton(onClick = onRequestBtPermissions) { Text("Grant Bluetooth Permission") }
+          OutlinedButton(onClick = onScanBle, modifier = Modifier.weight(1f), contentPadding = compactPad) {
+            Icon(OpenEqIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = if (ConnectionType.BLUETOOTH_BLE in scan.scanning) "Scanning…" else "Scan BLE",
+              maxLines = 1,
+              softWrap = false,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        if (btNeedsPerm) {
+          FilledTonalButton(onClick = onRequestBtPermissions, modifier = Modifier.fillMaxWidth()) {
+            Text("Grant Bluetooth Permission", maxLines = 1, softWrap = false)
           }
         }
 
@@ -261,17 +267,13 @@ fun DevicesScreen(
           Icon(OpenEqIcons.Lan, contentDescription = null, tint = scheme.secondary)
           Text("Network Streamer (LAN)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          listOf("WiiM", "Luxsin X9").forEach { model ->
-            val selected = networkModel == model
-            FilterChip(
-              selected = selected,
-              onClick = { networkModel = model },
-              border = filterChipEdge(selected),
-              label = { Text(model) },
-            )
-          }
-        }
+        ChoicePillGrid(
+          items = listOf("WiiM", "Luxsin X9"),
+          columns = 2,
+          selected = { networkModel == it },
+          label = { it },
+          onSelect = { networkModel = it },
+        )
         OutlinedTextField(
           value = networkIp,
           onValueChange = { networkIp = it },
@@ -283,21 +285,22 @@ fun DevicesScreen(
         )
         val lanNeedsPerm = scan.statuses[ConnectionType.NETWORK] is TransportStatus.PermissionNeeded
         val isLanConnecting = connectingDevice?.connection == ConnectionType.NETWORK
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          FilledTonalButton(
-            onClick = { onConnectNetwork(networkIp.trim(), networkModel) },
-            enabled = networkIp.isNotBlank() && !isBusyOrConnecting,
-          ) {
-            if (isLanConnecting) {
-              CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-              Spacer(Modifier.width(8.dp))
-              Text("Linking…", maxLines = 1, softWrap = false)
-            } else {
-              Text("Connect $networkModel", maxLines = 1, softWrap = false)
-            }
+        FilledTonalButton(
+          onClick = { onConnectNetwork(networkIp.trim(), networkModel) },
+          enabled = networkIp.isNotBlank() && !isBusyOrConnecting,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          if (isLanConnecting) {
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("Linking…", maxLines = 1, softWrap = false)
+          } else {
+            Text("Connect $networkModel", maxLines = 1, softWrap = false)
           }
-          if (lanNeedsPerm) {
-            OutlinedButton(onClick = onRequestLocalNetworkPermission) { Text("Grant Local Network", maxLines = 1, softWrap = false) }
+        }
+        if (lanNeedsPerm) {
+          OutlinedButton(onClick = onRequestLocalNetworkPermission, modifier = Modifier.fillMaxWidth()) {
+            Text("Grant Local Network", maxLines = 1, softWrap = false)
           }
         }
       }
@@ -345,7 +348,6 @@ fun DevicesScreen(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConnectedDeviceCard(
   session: ConnectedDeviceSession,
@@ -361,6 +363,7 @@ private fun ConnectedDeviceCard(
   onChangeIem: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
+  val actionPad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
   Surface(shape = RoundedCornerShape(28.dp), color = OpenEqAccents.linkedContainer(darkTheme)) {
     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -392,40 +395,63 @@ private fun ConnectedDeviceCard(
       CurrentIemRow(confirmedIem, onChangeIem)
 
       if (session.slots.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          session.slots.forEach { slot ->
-            val selected = session.activeSlot == slot.id
-            FilterChip(
-              selected = selected,
-              onClick = { onSelectSlot(slot.id) },
-              border = filterChipEdge(selected),
-              label = { Text(slot.name) },
-            )
+        if (session.slots.size <= 3) {
+          ChoicePillGrid(
+            items = session.slots,
+            columns = session.slots.size,
+            selected = { session.activeSlot == it.id },
+            label = { it.name },
+            onSelect = { onSelectSlot(it.id) },
+          )
+        } else {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            session.slots.forEach { slot ->
+              ChoicePill(
+                label = slot.name,
+                selected = session.activeSlot == slot.id,
+                onClick = { onSelectSlot(slot.id) },
+              )
+            }
           }
         }
       }
 
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onPush, enabled = busyAction == null) {
+      val canRead = session.constraints.supportsRead
+      val hasBackup = session.initialBands != null
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onPush, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
           Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Spacer(Modifier.width(6.dp))
           Text("Push EQ", maxLines = 1, softWrap = false)
         }
-        if (session.constraints.supportsRead) {
-          FilledTonalButton(onClick = onPull, enabled = busyAction == null) {
+        if (canRead) {
+          FilledTonalButton(onClick = onPull, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
             Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Pull", maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(6.dp))
+            Text("Pull EQ", maxLines = 1, softWrap = false)
+          }
+        } else if (!hasBackup) {
+          OutlinedButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
+            Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }
-        if (session.initialBands != null) {
-          OutlinedButton(onClick = onRestoreOriginal, enabled = busyAction == null) {
-            Icon(OpenEqIcons.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text("Restore Backup", maxLines = 1, softWrap = false)
+      }
+      if (canRead || hasBackup) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          if (hasBackup) {
+            OutlinedButton(onClick = onRestoreOriginal, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
+              Icon(OpenEqIcons.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+              Spacer(Modifier.width(6.dp))
+              Text("Restore", maxLines = 1, softWrap = false)
+            }
+          }
+          OutlinedButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
+            Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }
-        OutlinedButton(onClick = onResetFlat, enabled = busyAction == null) { Text("Clear EQ", maxLines = 1, softWrap = false) }
       }
     }
   }

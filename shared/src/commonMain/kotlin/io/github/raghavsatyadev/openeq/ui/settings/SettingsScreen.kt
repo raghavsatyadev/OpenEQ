@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
 import io.github.raghavsatyadev.openeq.ai.AiBackendMode
@@ -60,6 +56,7 @@ import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.RemoteAiProvider
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
@@ -73,7 +70,6 @@ import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
  * 4. Diagnostics & Logs (AppKit DiagnosticsSettingsSection)
  * 5. Updates (Dev/Git builds only)
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
   theme: AppThemeMode,
@@ -134,17 +130,14 @@ fun SettingsScreen(
               }
             Text(nanoLabel, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              AiBackendMode.entries.forEach { mode ->
-                val selected = draftMode == mode
-                FilterChip(
-                  selected = selected,
-                  onClick = { draftMode = mode },
-                  border = filterChipEdge(selected),
-                  label = { Text(mode.label) },
-                )
-              }
-            }
+            ChoicePillGrid(
+              items = AiBackendMode.entries,
+              columns = 2,
+              selected = { draftMode == it },
+              label = { it.shortLabel },
+              onSelect = { draftMode = it },
+            )
+            Text(draftMode.subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
 
             if (draftMode == AiBackendMode.REMOTE_BYOK || draftMode == AiBackendMode.AUTO) {
               Text(
@@ -152,24 +145,20 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
               )
-              FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                RemoteAiProvider.entries.forEach { p ->
-                  val selected = draftProvider == p
-                  FilterChip(
-                    selected = selected,
-                    onClick = {
-                      if (draftProvider != p) {
-                        draftProvider = p
-                        draftBaseUrl = ""
-                        draftModel = ""
-                        draftKey = ""
-                      }
-                    },
-                    border = filterChipEdge(selected),
-                    label = { Text(p.label) },
-                  )
-                }
-              }
+              ChoicePillGrid(
+                items = RemoteAiProvider.entries,
+                columns = 4,
+                selected = { draftProvider == it },
+                label = { it.shortLabel },
+                onSelect = { p ->
+                  if (draftProvider != p) {
+                    draftProvider = p
+                    draftBaseUrl = ""
+                    draftModel = ""
+                    draftKey = ""
+                  }
+                },
+              )
               OutlinedTextField(
                 value = draftModel,
                 onValueChange = { draftModel = it },
@@ -208,7 +197,8 @@ fun SettingsScreen(
                   )
                 )
               },
-            ) { Text("Save AI Settings") }
+              modifier = Modifier.fillMaxWidth(),
+            ) { Text("Save AI Settings", maxLines = 1, softWrap = false) }
           }
         }
 

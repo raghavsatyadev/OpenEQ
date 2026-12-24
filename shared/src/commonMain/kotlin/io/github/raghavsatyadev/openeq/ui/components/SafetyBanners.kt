@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -150,21 +151,33 @@ fun DangerousPushDialog(
       }
     },
     confirmButton = {
-      if (!pending.safety.hasHardBlock) {
-        Button(
-          onClick = onConfirmAnyway,
-          colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+      val btnPad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        TextButton(
+          onClick = onDismiss,
+          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
-          Text("Push anyway")
+          Text("Cancel", maxLines = 1, softWrap = false)
         }
-      }
-    },
-    dismissButton = {
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.weight(1f))
         if (canFixPreamp) {
-          FilledTonalButton(onClick = onApplySafePreampAndCancel) { Text("Fix preamp") }
+          FilledTonalButton(onClick = onApplySafePreampAndCancel, contentPadding = btnPad) {
+            Text("Fix preamp", maxLines = 1, softWrap = false)
+          }
         }
-        TextButton(onClick = onDismiss) { Text("Cancel") }
+        if (!pending.safety.hasHardBlock) {
+          Button(
+            onClick = onConfirmAnyway,
+            colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+            contentPadding = btnPad,
+          ) {
+            Text("Push", maxLines = 1, softWrap = false)
+          }
+        }
       }
     },
   )
@@ -193,7 +206,7 @@ fun DeviceLinkPill(
     }
 
   Surface(
-    modifier = modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick),
+    modifier = modifier.widthIn(max = 168.dp).minimumInteractiveComponentSize().clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick),
     shape = RoundedCornerShape(999.dp),
     color = bg,
   ) {

@@ -12,8 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,25 +44,27 @@ import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.components.ResponseMiniChart
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
+private data class QuickTaste(val label: String, val prompt: String)
+
 private val QUICK_TASTES =
   listOf(
-    "More bass, less sharp details",
-    "More bass and crisp details",
-    "Warmer vocals, tame sibilance",
-    "Relaxed smooth listening",
-    "Punchy V-shape fun",
-    "Gaming footsteps clarity",
+    QuickTaste("Warm bass", "More bass, less sharp details"),
+    QuickTaste("Bass & crisp", "More bass and crisp details"),
+    QuickTaste("Warm vocals", "Warmer vocals, tame sibilance"),
+    QuickTaste("Smooth highs", "Relaxed smooth listening"),
+    QuickTaste("Punchy V", "Punchy V-shape fun"),
+    QuickTaste("Gaming cues", "Gaming footsteps clarity"),
   )
 
 /**
  * Natural-language AI Taste Tuner backed by Android AICore (Gemini Nano), optional BYOK/Ollama,
  * and deterministic offline perceptual compilation. Always yields 3 safe, auditionable presets.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TasteTunerPanel(
   prompt: String,
@@ -116,14 +117,14 @@ fun TasteTunerPanel(
           shape = RoundedCornerShape(16.dp),
         )
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          QUICK_TASTES.forEach { chip ->
-            AssistChip(
-              onClick = { onGenerate(chip) },
-              label = { Text(chip, style = MaterialTheme.typography.labelSmall) },
-            )
-          }
-        }
+        ChoicePillGrid(
+          items = QUICK_TASTES,
+          columns = 3,
+          selected = { prompt.trim().equals(it.prompt, ignoreCase = true) },
+          label = { it.label },
+          onSelect = { onGenerate(it.prompt) },
+          semanticsRole = Role.Button,
+        )
 
         if (busy) {
           LuminousGenerationBar()
@@ -220,14 +221,24 @@ fun TasteTunerPanel(
                 )
               }
               if (active) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  FilledTonalButton(onClick = onSavePreset) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  FilledTonalButton(
+                    onClick = onSavePreset,
+                    modifier = if (isDeviceLinked) Modifier.weight(1f) else Modifier,
+                  ) {
                     Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text("Save", maxLines = 1, softWrap = false)
                   }
                   if (isDeviceLinked) {
-                    Button(onClick = onPushPreset, enabled = !isDeviceBusy) {
+                    Button(
+                      onClick = onPushPreset,
+                      enabled = !isDeviceBusy,
+                      modifier = Modifier.weight(1f),
+                    ) {
                       Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                       Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                       Text("Push to DAC", maxLines = 1, softWrap = false)

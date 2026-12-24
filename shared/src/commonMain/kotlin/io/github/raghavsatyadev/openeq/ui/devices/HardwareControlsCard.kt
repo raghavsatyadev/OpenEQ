@@ -2,13 +2,10 @@ package io.github.raghavsatyadev.openeq.ui.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -18,14 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ExtraChange
 import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.studio.LabeledSlider
 
 /** Hardware-level DAC/amp toggles and sliders reported by the linked device. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HardwareControlsCard(
   session: ConnectedDeviceSession,
@@ -60,31 +56,25 @@ internal fun HardwareControlsCard(
       }
       if (support.dacFilters.isNotEmpty()) {
         Text("DAC Reconstruction Filter", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          support.dacFilters.forEachIndexed { idx, name ->
-            val selected = state.dacFilter == idx
-            FilterChip(
-              selected = selected,
-              onClick = { onUpdateExtra(ExtraChange.DacFilter(idx)) },
-              border = filterChipEdge(selected),
-              label = { Text(name) },
-            )
-          }
-        }
+        val filterCols =
+          if (support.dacFilters.size >= 3 && support.dacFilters.all { it.length <= 10 }) 3 else 2
+        ChoicePillGrid(
+          items = support.dacFilters.indices.toList(),
+          columns = filterCols,
+          selected = { state.dacFilter == it },
+          label = { support.dacFilters[it] },
+          onSelect = { onUpdateExtra(ExtraChange.DacFilter(it)) },
+        )
       }
       if (support.dacModes.isNotEmpty()) {
         Text("Amp / DAC Mode", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          support.dacModes.forEach { m ->
-            val selected = state.dacMode == m.id
-            FilterChip(
-              selected = selected,
-              onClick = { onUpdateExtra(ExtraChange.DacMode(m.id)) },
-              border = filterChipEdge(selected),
-              label = { Text(m.name) },
-            )
-          }
-        }
+        ChoicePillGrid(
+          items = support.dacModes,
+          columns = if (support.dacModes.size >= 3 && support.dacModes.all { it.name.length <= 10 }) 3 else 2,
+          selected = { state.dacMode == it.id },
+          label = { it.name },
+          onSelect = { onUpdateExtra(ExtraChange.DacMode(it.id)) },
+        )
       }
       if (support.balance) {
         LabeledSlider(

@@ -2,9 +2,8 @@ package io.github.raghavsatyadev.openeq.ui.studio
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,6 +44,7 @@ import io.github.raghavsatyadev.openeq.dsp.formatFreqHz
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
 import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePill
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
@@ -56,7 +57,6 @@ private val EDITABLE_TYPES = listOf(FilterType.PK, FilterType.LSQ, FilterType.HS
 /** The - and + buttons only drop floating-point noise, never decimals that were imported. */
 private const val STEP_DIGITS = 4
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PeqEditorPanel(
   bands: List<EqBand>,
@@ -101,6 +101,8 @@ fun PeqEditorPanel(
             Text(
               text = "${idx + 1} · $freqLabel · $gainLabel",
               style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+              maxLines = 1,
+              softWrap = false,
             )
           },
         )
@@ -139,15 +141,22 @@ fun PeqEditorPanel(
             }
           }
 
-          FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EDITABLE_TYPES.filter { it in allowedTypes || it == band.type }.forEach { type ->
-              val selected = band.type == type
-              FilterChip(
-                selected = selected,
-                onClick = { onUpdateBand(activeIdx) { it.copy(type = type) } },
-                border = filterChipEdge(selected),
-                label = { Text(type.code) },
-              )
+          val visibleTypes = EDITABLE_TYPES.filter { it in allowedTypes || it == band.type }
+          BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val scrollTypes =
+              visibleTypes.size > 4 && (maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)) < 265.dp
+            val rowMod =
+              if (scrollTypes) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+              else Modifier.fillMaxWidth()
+            Row(modifier = rowMod, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              visibleTypes.forEach { type ->
+                ChoicePill(
+                  label = type.code,
+                  selected = band.type == type,
+                  onClick = { onUpdateBand(activeIdx) { it.copy(type = type) } },
+                  modifier = if (scrollTypes) Modifier else Modifier.weight(1f),
+                )
+              }
             }
           }
 

@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
@@ -380,6 +381,7 @@ private fun GraphChip(label: String, selected: Boolean, dot: Color, onClick: () 
   FilterChip(
     selected = selected,
     onClick = onClick,
+    border = filterChipEdge(selected),
     label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
     leadingIcon = {
       Canvas(Modifier.size(8.dp)) {

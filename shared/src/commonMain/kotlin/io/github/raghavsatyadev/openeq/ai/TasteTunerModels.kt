@@ -11,23 +11,24 @@ import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
 /** Which AI backend drives the Taste Tuner. */
-enum class AiBackendMode(val label: String, val subtitle: String) {
-  AUTO("Auto (On-device first)", "Uses Gemini Nano when available, then Remote BYOK if set, then offline engine"),
-  ON_DEVICE_AICORE("On-device Gemini Nano", "Android AICore offline LLM, falls back to offline acoustic parser"),
-  REMOTE_BYOK("Remote / Local API (BYOK)", "Uses your own API key or local Ollama server"),
-  OFFLINE_ONLY("Offline Acoustic Engine", "Instant deterministic perceptual tuner, zero AI calls"),
+enum class AiBackendMode(val label: String, val shortLabel: String, val subtitle: String) {
+  AUTO("Auto (On-device first)", "Auto", "Uses Gemini Nano when available, then Remote BYOK if set, then offline engine"),
+  ON_DEVICE_AICORE("On-device Gemini Nano", "Gemini Nano", "Android AICore offline LLM, falls back to offline acoustic parser"),
+  REMOTE_BYOK("Remote / Local API (BYOK)", "API / Ollama", "Uses your own API key or local Ollama server"),
+  OFFLINE_ONLY("Offline Acoustic Engine", "Offline", "Instant deterministic perceptual tuner, zero AI calls"),
 }
 
 enum class RemoteAiProvider(
   val label: String,
+  val shortLabel: String,
   val defaultBaseUrl: String,
   val defaultModel: String,
   val requiresKey: Boolean = true,
 ) {
-  GEMINI("Google Gemini API", "https://generativelanguage.googleapis.com", "gemini-2.5-flash", true),
-  OPENAI("OpenAI / Compatible", "https://api.openai.com/v1", "gpt-4o-mini", true),
-  ANTHROPIC("Anthropic Claude", "https://api.anthropic.com", "claude-haiku-4-5-20251001", true),
-  OLLAMA("Local Ollama", "http://127.0.0.1:11434", "gemma3:4b", false),
+  GEMINI("Google Gemini API", "Gemini", "https://generativelanguage.googleapis.com", "gemini-2.5-flash", true),
+  OPENAI("OpenAI / Compatible", "OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", true),
+  ANTHROPIC("Anthropic Claude", "Claude", "https://api.anthropic.com", "claude-haiku-4-5-20251001", true),
+  OLLAMA("Local Ollama", "Ollama", "http://127.0.0.1:11434", "gemma3:4b", false),
 }
 
 data class AiConfig(

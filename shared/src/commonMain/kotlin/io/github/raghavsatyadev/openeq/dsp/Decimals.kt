@@ -26,6 +26,26 @@ fun formatDecimal(
   return "$sign${scaled / scale}.$fraction"
 }
 
+/**
+ * Shows a stored value as it is: at least [minDigits] decimals, more only when the value has them.
+ * `3` -> `3.0`, `-6.24` -> `-6.24`.
+ */
+fun formatPrecise(
+  value: Double,
+  minDigits: Int = 1,
+  maxDigits: Int = 3,
+): String {
+  val compact = formatCompact(value, maxDigits)
+  val decimals = if ('.' in compact) compact.length - compact.indexOf('.') - 1 else 0
+  return if (decimals >= minDigits) compact else formatDecimal(value, minDigits)
+}
+
+/** [formatPrecise] with a leading `+` for boosts. */
+fun formatSigned(value: Double): String = (if (value > 0) "+" else "") + formatPrecise(value)
+
+/** Most decimals an exported file keeps; imported values survive a round trip. */
+internal const val EXPORT_DIGITS = 4
+
 /** Like [formatDecimal] but without trailing zeros: `105`, `0.7`, `-6.25`. */
 fun formatCompact(
   value: Double,

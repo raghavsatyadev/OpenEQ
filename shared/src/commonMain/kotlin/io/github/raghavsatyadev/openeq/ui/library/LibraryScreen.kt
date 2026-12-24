@@ -41,7 +41,7 @@ import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.data.StorageState
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
-import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.dsp.formatPrecise
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
@@ -149,7 +149,7 @@ fun LibraryScreen(
               Column(Modifier.weight(1f)) {
                 Text(item.profile.name.ifBlank { "Untitled EQ" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                  text = "${item.profile.bands.size} bands · ${roundTo(item.profile.preamp, 1)} dB · ${item.source.name}",
+                  text = "${item.profile.bands.size} bands · ${formatPrecise(item.profile.preamp)} dB · ${item.source.name}",
                   style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                   color = scheme.onSurfaceVariant,
                 )

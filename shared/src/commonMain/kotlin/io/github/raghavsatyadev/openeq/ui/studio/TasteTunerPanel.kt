@@ -44,7 +44,7 @@ import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
-import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.dsp.formatPrecise
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -195,7 +195,7 @@ fun TasteTunerPanel(
                   )
                 }
                 Text(
-                  text = "${preset.bands.size} bands · ${roundTo(preset.preamp, 1)} dB",
+                  text = "${preset.bands.size} bands · ${formatPrecise(preset.preamp)} dB",
                   style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                   color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                   maxLines = 1,

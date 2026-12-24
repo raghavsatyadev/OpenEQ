@@ -14,7 +14,7 @@ data class ParsedEq(
  * ```
  */
 internal object ParametricEqText {
-  private const val NUMBER = """([-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)"""
+  private const val NUMBER = """([-+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][-+]?\d+)?)"""
   private val preampLine = Regex("""^\s*Preamp\s*:?\s*$NUMBER""", RegexOption.IGNORE_CASE)
   private val filterLine =
     Regex("""^\s*Filter\s*\d*\s*:\s*(ON|OFF)\s+([A-Za-z_]+)(.*)$""", RegexOption.IGNORE_CASE)
@@ -78,12 +78,12 @@ internal object ParametricEqText {
   }
 
   fun export(profile: EqProfile): String = buildString {
-    append("Preamp: ").append(formatDecimal(profile.preamp, 1)).append(" dB\n")
+    append("Preamp: ").append(formatPrecise(profile.preamp, 1, EXPORT_DIGITS)).append(" dB\n")
     profile.bands.forEachIndexed { i, band ->
       append("Filter ").append(i + 1).append(": ").append(if (band.enabled) "ON " else "OFF ")
-      append(apoCode(band.type)).append(" Fc ").append(formatCompact(band.freq, 1)).append(" Hz")
-      if (band.type.usesGain) append(" Gain ").append(formatDecimal(band.gain, 1)).append(" dB")
-      append(" Q ").append(formatDecimal(band.q, 3)).append('\n')
+      append(apoCode(band.type)).append(" Fc ").append(formatCompact(band.freq, EXPORT_DIGITS)).append(" Hz")
+      if (band.type.usesGain) append(" Gain ").append(formatPrecise(band.gain, 1, EXPORT_DIGITS)).append(" dB")
+      append(" Q ").append(formatPrecise(band.q, 3, EXPORT_DIGITS)).append('\n')
     }
   }
 

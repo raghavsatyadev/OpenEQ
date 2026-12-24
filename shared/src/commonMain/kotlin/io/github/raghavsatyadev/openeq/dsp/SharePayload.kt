@@ -23,14 +23,14 @@ internal object SharePayload {
         val parts =
           listOf(
             (if (band.enabled) "" else "!") + band.type.code,
-            formatCompact(band.freq, 1),
-            formatCompact(band.gain, 2),
-            formatCompact(band.q, 3),
+            formatCompact(band.freq, EXPORT_DIGITS),
+            formatCompact(band.gain, EXPORT_DIGITS),
+            formatCompact(band.q, EXPORT_DIGITS),
           )
         parts.joinToString(",")
       }
     return "${PREFIX}v=$VERSION&n=${encode(profile.name)}" +
-      "&p=${formatCompact(profile.preamp, 2)}&b=$bands"
+      "&p=${formatCompact(profile.preamp, EXPORT_DIGITS)}&b=$bands"
   }
 
   fun parse(text: String): ParsedEq? {

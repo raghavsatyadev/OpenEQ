@@ -57,6 +57,7 @@ import io.github.raghavsatyadev.openeq.dsp.FrMath
 import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
 import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
+import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
@@ -176,7 +177,7 @@ fun FrequencyGraphCard(
           if (normalization.mode == io.github.raghavsatyadev.openeq.dsp.NormalizeMode.Midrange) "Midrange"
           else "${normalization.freq.toInt()} Hz"
         Text(
-          text = "vs ${target.name} · Norm $normLabel · Preamp ${if (preampDb <= 0) "${roundTo(preampDb, 1)}" else "+${roundTo(preampDb, 1)}"} dB",
+          text = "vs ${target.name} · Norm $normLabel · Preamp ${formatSigned(preampDb)} dB",
           style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
           color = scheme.onSurfaceVariant,
           maxLines = 1,

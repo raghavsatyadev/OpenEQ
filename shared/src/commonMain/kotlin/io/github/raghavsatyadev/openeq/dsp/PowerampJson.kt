@@ -75,7 +75,7 @@ internal object PowerampJson {
       profiles.forEach { profile ->
         addJsonObject {
           put("name", profile.name.ifBlank { "OpenEQ" })
-          put("preamp", roundTo(profile.preamp, 1))
+          put("preamp", roundTo(profile.preamp, EXPORT_DIGITS))
           put("parametric", true)
           putJsonArray("bands") {
             add(band(BASS_TONE, 90.0, 0.0, 0.0))
@@ -108,9 +108,9 @@ internal object PowerampJson {
       mapOf(
         "type" to JsonPrimitive(type),
         "channels" to JsonPrimitive(0),
-        "frequency" to JsonPrimitive(roundTo(freq, 1)),
-        "q" to JsonPrimitive(roundTo(q, 3)),
-        "gain" to JsonPrimitive(roundTo(gain, 1)),
+        "frequency" to JsonPrimitive(roundTo(freq, EXPORT_DIGITS)),
+        "q" to JsonPrimitive(roundTo(q, EXPORT_DIGITS)),
+        "gain" to JsonPrimitive(roundTo(gain, EXPORT_DIGITS)),
         "color" to JsonPrimitive(0),
       )
     )

@@ -37,6 +37,9 @@ import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
 import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
+import io.github.raghavsatyadev.openeq.dsp.formatCompact
+import io.github.raghavsatyadev.openeq.dsp.formatPrecise
+import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
@@ -45,6 +48,9 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 private val EDITABLE_TYPES = listOf(FilterType.PK, FilterType.LSQ, FilterType.HSQ, FilterType.LPF, FilterType.HPF, FilterType.NO)
+
+/** The - and + buttons only drop floating-point noise, never decimals that were imported. */
+private const val STEP_DIGITS = 4
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -80,8 +86,8 @@ fun PeqEditorPanel(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       bands.forEachIndexed { idx, b ->
-        val freqLabel = if (b.freq >= 1000) "${roundTo(b.freq / 1000.0, 1)}k" else "${b.freq.toInt()}"
-        val gainLabel = if (b.gain > 0) "+${roundTo(b.gain, 1)}" else "${roundTo(b.gain, 1)}"
+        val freqLabel = if (b.freq >= 1000) "${formatCompact(b.freq / 1000.0, 4)}k" else formatCompact(b.freq)
+        val gainLabel = formatSigned(b.gain)
         FilterChip(
           selected = idx == activeIdx,
           onClick = { onSelectBand(idx) },
@@ -139,34 +145,34 @@ fun PeqEditorPanel(
 
           LabeledSlider(
             label = "Frequency",
-            valueText = "${band.freq.toInt()} Hz",
+            valueText = "${formatCompact(band.freq)} Hz",
             value = freqToUnit(band.freq),
             range = 0f..1f,
             onChange = { u -> onUpdateBand(activeIdx) { it.copy(freq = roundTo(unitToFreq(u), 0)) } },
-            onStepDown = { onUpdateBand(activeIdx) { it.copy(freq = (it.freq - freqStep(it.freq)).coerceIn(20.0, 20_000.0)) } },
-            onStepUp = { onUpdateBand(activeIdx) { it.copy(freq = (it.freq + freqStep(it.freq)).coerceIn(20.0, 20_000.0)) } },
+            onStepDown = { onUpdateBand(activeIdx) { it.copy(freq = roundTo((it.freq - freqStep(it.freq)).coerceIn(20.0, 20_000.0), STEP_DIGITS)) } },
+            onStepUp = { onUpdateBand(activeIdx) { it.copy(freq = roundTo((it.freq + freqStep(it.freq)).coerceIn(20.0, 20_000.0), STEP_DIGITS)) } },
           )
 
           if (band.type.usesGain) {
             LabeledSlider(
               label = "Gain",
-              valueText = "${if (band.gain > 0) "+" else ""}${roundTo(band.gain, 1)} dB",
+              valueText = "${formatSigned(band.gain)} dB",
               value = band.gain.toFloat().coerceIn(minGain.toFloat(), maxGain.toFloat()),
               range = minGain.toFloat()..maxGain.toFloat(),
               onChange = { g -> onUpdateBand(activeIdx) { it.copy(gain = roundTo(g.toDouble(), 1)) } },
-              onStepDown = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain - 0.1).coerceIn(minGain, maxGain), 1)) } },
-              onStepUp = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain + 0.1).coerceIn(minGain, maxGain), 1)) } },
+              onStepDown = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain - 0.1).coerceIn(minGain, maxGain), STEP_DIGITS)) } },
+              onStepUp = { onUpdateBand(activeIdx) { it.copy(gain = roundTo((it.gain + 0.1).coerceIn(minGain, maxGain), STEP_DIGITS)) } },
             )
           }
 
           LabeledSlider(
             label = "Q Factor",
-            valueText = "${roundTo(band.q, 2)}",
+            valueText = formatPrecise(band.q),
             value = qToUnit(band.q, minQ, maxQ),
             range = 0f..1f,
             onChange = { u -> onUpdateBand(activeIdx) { it.copy(q = roundTo(unitToQ(u, minQ, maxQ), 2)) } },
-            onStepDown = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q - 0.05).coerceIn(minQ, maxQ), 2)) } },
-            onStepUp = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q + 0.05).coerceIn(minQ, maxQ), 2)) } },
+            onStepDown = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q - 0.05).coerceIn(minQ, maxQ), STEP_DIGITS)) } },
+            onStepUp = { onUpdateBand(activeIdx) { it.copy(q = roundTo((it.q + 0.05).coerceIn(minQ, maxQ), STEP_DIGITS)) } },
           )
         }
       }
@@ -194,11 +200,11 @@ fun PeqEditorPanel(
         }
         LabeledSlider(
           label = "Preamp",
-          valueText = "${roundTo(preampDb, 1)} dB",
+          valueText = "${formatPrecise(preampDb)} dB",
           value = preampDb.toFloat().coerceIn(-24f, 0f),
           range = -24f..0f,
           enabled = sendsPreamp,
-          onChange = { onPreampChange(it.toDouble()) },
+          onChange = { onPreampChange(roundTo(it.toDouble(), 1)) },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
           FilledTonalButton(onClick = onResetFlat) {

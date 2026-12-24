@@ -192,7 +192,7 @@ class StudioController(
   }
 
   fun setPreamp(db: Double) {
-    val clamped = roundTo(db.coerceIn(-24.0, 0.0), 1)
+    val clamped = db.coerceIn(-24.0, 0.0)
     _state.update { cur ->
       val next = cur.copy(autoPreamp = false, preampDb = clamped)
       next.copy(safety = recomputeSafety(next))

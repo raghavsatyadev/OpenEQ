@@ -61,13 +61,15 @@ class StudioController(
     StudioHardwareBridge(services, scope, _state, ::syncAudioEq, ::resetEqFlat, ::toast)
 
   private val iemChoice = IemChoiceBridge(services, _state, ::solveAutoEq)
-  private val eqLoads = EqLoadBridge(_state, ::syncAudioEq)
+  private val eqLoads = EqLoadBridge(services.prefs, _state, ::syncAudioEq)
 
   private var autoEqJob: Job? = null
   private var tasteJob: Job? = null
   private var loadedClip: WavClip? = null
 
   init {
+    eqLoads.restoreLast()
+    scope.launch { eqLoads.keepLast() }
     scope.launch { services.prefs.theme.collect { t -> _state.update { it.copy(theme = t) } } }
     scope.launch { services.prefs.onboardingComplete.collect { done -> _state.update { it.copy(onboardingComplete = done) } } }
     scope.launch { services.prefs.normalization.collect { n -> _state.update { it.copy(normalization = n) } } }

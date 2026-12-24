@@ -11,7 +11,10 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/** Small app settings. Profiles and curves live in the encrypted database, never here. */
+/**
+ * Small app settings. Saved profiles and curves live in the encrypted database; only the EQ last in
+ * use is kept here, so Studio can show it in its first frame.
+ */
 class OpenEqPrefs(
   private val settings: Settings,
   defaultTheme: AppThemeMode = AppThemeMode.LIGHT,
@@ -80,6 +83,11 @@ class OpenEqPrefs(
 
   fun setSelectedTarget(name: String?) = putOrRemove(SELECTED_TARGET, name, _selectedTarget)
 
+  /** The EQ last in use, as JSON. */
+  var lastEq: String?
+    get() = settings.getStringOrNull(LAST_EQ)
+    set(value) = if (value == null) settings.remove(LAST_EQ) else settings.putString(LAST_EQ, value)
+
   private fun putOrRemove(
     key: String,
     value: String?,
@@ -103,6 +111,7 @@ class OpenEqPrefs(
     val iemMap = MapSerializer(String.serializer(), String.serializer())
     const val EXPERIENCE = "experience_level"
     const val DEVICE_IEMS = "device_iems"
+    const val LAST_EQ = "last_eq"
     const val THEME = "theme_mode"
     const val ONBOARDING = "onboarding_complete"
     const val NORMALIZE_MODE = "graph_normalize_mode"

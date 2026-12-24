@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -90,8 +94,9 @@ fun PeqEditorPanel(
         )
       }
       FilledTonalButton(onClick = onAddBand) {
-        Icon(OpenEqIcons.Add, contentDescription = "Add band")
-        Text("Band")
+        Icon(OpenEqIcons.Add, contentDescription = "Add band", modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text("Band", maxLines = 1, softWrap = false)
       }
     }
 
@@ -197,8 +202,9 @@ fun PeqEditorPanel(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
           FilledTonalButton(onClick = onResetFlat) {
-            Icon(OpenEqIcons.Refresh, contentDescription = null)
-            Text("Reset Flat")
+            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Reset Flat", maxLines = 1, softWrap = false)
           }
         }
       }
@@ -321,8 +327,9 @@ fun AutoEqPanel(
         )
       }
       Button(onClick = onRunAutoEq, enabled = !running, modifier = Modifier.fillMaxWidth()) {
-        Icon(OpenEqIcons.AutoAwesome, contentDescription = null)
-        Text(if (running) "Solving PEQ…" else "Run AutoEQ")
+        Icon(OpenEqIcons.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(if (running) "Solving PEQ…" else "Run AutoEQ", maxLines = 1, softWrap = false)
       }
     }
   }

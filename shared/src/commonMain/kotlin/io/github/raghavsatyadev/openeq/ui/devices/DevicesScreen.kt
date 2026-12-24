@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -130,8 +134,9 @@ fun DevicesScreen(
             Text("Plug in a USB-C DAC or DSP IEM cable to link", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
           }
           FilledTonalButton(onClick = onScanUsb) {
-            Icon(OpenEqIcons.Refresh, contentDescription = null)
-            Text("Scan", maxLines = 1)
+            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Scan", maxLines = 1, softWrap = false)
           }
         }
 
@@ -140,8 +145,9 @@ fun DevicesScreen(
             scan.statuses[ConnectionType.BLUETOOTH_SPP] is TransportStatus.PermissionNeeded
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedButton(onClick = onScanBle) {
-            Icon(OpenEqIcons.Bluetooth, contentDescription = null)
-            Text(if (ConnectionType.BLUETOOTH_BLE in scan.scanning) "Scanning BLE…" else "Scan Bluetooth LE")
+            Icon(OpenEqIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(if (ConnectionType.BLUETOOTH_BLE in scan.scanning) "Scanning BLE…" else "Scan Bluetooth LE", maxLines = 1, softWrap = false)
           }
           if (btNeedsPerm) {
             FilledTonalButton(onClick = onRequestBtPermissions) { Text("Grant Bluetooth Permission") }
@@ -163,7 +169,7 @@ fun DevicesScreen(
               ) {
                 Row(
                   modifier = Modifier.fillMaxWidth().padding(14.dp),
-                  horizontalArrangement = Arrangement.SpaceBetween,
+                  horizontalArrangement = Arrangement.spacedBy(12.dp),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Column(Modifier.weight(1f)) {
@@ -178,7 +184,7 @@ fun DevicesScreen(
                     }.joinToString(" · ")
                     Text(flags, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                   }
-                  Button(onClick = { onConnectDevice(device) }) { Text("Link") }
+                  Button(onClick = { onConnectDevice(device) }) { Text("Link", maxLines = 1, softWrap = false) }
                 }
               }
             }
@@ -209,13 +215,13 @@ fun DevicesScreen(
           shape = RoundedCornerShape(16.dp),
         )
         val lanNeedsPerm = scan.statuses[ConnectionType.NETWORK] is TransportStatus.PermissionNeeded
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           FilledTonalButton(
             onClick = { onConnectNetwork(networkIp.trim(), networkModel) },
             enabled = networkIp.isNotBlank(),
-          ) { Text("Connect $networkModel") }
+          ) { Text("Connect $networkModel", maxLines = 1, softWrap = false) }
           if (lanNeedsPerm) {
-            OutlinedButton(onClick = onRequestLocalNetworkPermission) { Text("Grant Local Network") }
+            OutlinedButton(onClick = onRequestLocalNetworkPermission) { Text("Grant Local Network", maxLines = 1, softWrap = false) }
           }
         }
       }
@@ -299,8 +305,9 @@ private fun ConnectedDeviceCard(
           Text(meta, style = MaterialTheme.typography.bodySmall, color = scheme.onSurface)
         }
         OutlinedButton(onClick = onDisconnect) {
-          Icon(OpenEqIcons.LinkOff, contentDescription = null)
-          Text("Unlink")
+          Icon(OpenEqIcons.LinkOff, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text("Unlink", maxLines = 1, softWrap = false)
         }
       }
 
@@ -318,22 +325,25 @@ private fun ConnectedDeviceCard(
 
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onPush, enabled = busyAction == null) {
-          Icon(OpenEqIcons.Upload, contentDescription = null)
-          Text("Push EQ")
+          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text("Push EQ", maxLines = 1, softWrap = false)
         }
         if (session.constraints.supportsRead) {
           FilledTonalButton(onClick = onPull, enabled = busyAction == null) {
-            Icon(OpenEqIcons.Download, contentDescription = null)
-            Text("Pull")
+            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Pull", maxLines = 1, softWrap = false)
           }
         }
         if (session.initialBands != null) {
           OutlinedButton(onClick = onRestoreOriginal, enabled = busyAction == null) {
-            Icon(OpenEqIcons.Restore, contentDescription = null)
-            Text("Restore Backup")
+            Icon(OpenEqIcons.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Restore Backup", maxLines = 1, softWrap = false)
           }
         }
-        OutlinedButton(onClick = onResetFlat, enabled = busyAction == null) { Text("Flat") }
+        OutlinedButton(onClick = onResetFlat, enabled = busyAction == null) { Text("Flat", maxLines = 1, softWrap = false) }
       }
     }
   }

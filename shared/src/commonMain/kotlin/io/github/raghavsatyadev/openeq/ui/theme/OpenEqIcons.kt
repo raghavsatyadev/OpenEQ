@@ -144,10 +144,34 @@ object OpenEqIcons {
     moveTo(5f, 19f); horizontalLineTo(19f)
   } }
 
-  val AudioFile by lazy { strokeIcon("AudioFile") {
-    moveTo(6f, 3f); horizontalLineTo(14f); lineTo(19f, 8f); verticalLineTo(20f); horizontalLineTo(6f); close()
-    moveTo(12f, 16f); verticalLineTo(11f); lineTo(15.5f, 10f)
-  } }
+  val AudioFile by lazy {
+    ImageVector.Builder("AudioFile", 24.dp, 24.dp, 24f, 24f).apply {
+      path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.9f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+      ) {
+        // Document outline with folded top-right corner
+        moveTo(6f, 3f); horizontalLineTo(14f); lineTo(19f, 8f); verticalLineTo(20f)
+        curveTo(19f, 20.55f, 18.55f, 21f, 18f, 21f); horizontalLineTo(6f)
+        curveTo(5.45f, 21f, 5f, 20.55f, 5f, 20f); verticalLineTo(4f)
+        curveTo(5f, 3.45f, 5.45f, 3f, 6f, 3f); close()
+        moveTo(14f, 3f); verticalLineTo(8f); horizontalLineTo(19f)
+        // Music note stem & flag
+        moveTo(12.5f, 16.5f); verticalLineTo(11f); lineTo(15.5f, 11.8f)
+      }
+      // Music note head
+      path(fill = SolidColor(Color.Black)) {
+        moveTo(10.7f, 14.8f)
+        curveTo(11.69f, 14.8f, 12.5f, 15.56f, 12.5f, 16.5f)
+        curveTo(12.5f, 17.44f, 11.69f, 18.2f, 10.7f, 18.2f)
+        curveTo(9.71f, 18.2f, 8.9f, 17.44f, 8.9f, 16.5f)
+        curveTo(8.9f, 15.56f, 9.71f, 14.8f, 10.7f, 14.8f)
+        close()
+      }
+    }.build()
+  }
 
   val Stop by lazy { icon("Stop") {
     moveTo(6f, 6f); horizontalLineTo(18f); verticalLineTo(18f); horizontalLineTo(6f); close()
@@ -165,7 +189,9 @@ object OpenEqIcons {
 
   val History by lazy { strokeIcon("History") {
     moveTo(12f, 5f); curveTo(15.87f, 5f, 19f, 8.13f, 19f, 12f); curveTo(19f, 15.87f, 15.87f, 19f, 12f, 19f)
-    curveTo(8.5f, 19f, 5.6f, 16.4f, 5.1f, 13f); moveTo(12f, 8f); verticalLineTo(12f); lineTo(15f, 14f)
+    curveTo(8.5f, 19f, 5.6f, 16.4f, 5.1f, 13f)
+    moveTo(5f, 7f); verticalLineTo(11f); horizontalLineTo(9f)
+    moveTo(12f, 8.5f); verticalLineTo(12f); lineTo(14.8f, 13.8f)
   } }
 
   val Lan by lazy { strokeIcon("Lan") {
@@ -176,7 +202,11 @@ object OpenEqIcons {
   } }
 
   val LinkOff by lazy { strokeIcon("LinkOff") {
-    moveTo(4f, 4f); lineTo(20f, 20f); moveTo(9f, 15f); lineTo(7f, 17f); moveTo(15f, 9f); lineTo(17f, 7f)
+    moveTo(9f, 7f); horizontalLineTo(7f); curveTo(4.24f, 7f, 2f, 9.24f, 2f, 12f)
+    curveTo(2f, 14.76f, 4.24f, 17f, 7f, 17f); horizontalLineTo(10f)
+    moveTo(15f, 7f); horizontalLineTo(17f); curveTo(19.76f, 7f, 22f, 9.24f, 22f, 12f)
+    curveTo(22f, 13.5f, 21.34f, 14.84f, 20.3f, 15.75f)
+    moveTo(3.5f, 3.5f); lineTo(20.5f, 20.5f)
   } }
 
   val Restore by lazy { strokeIcon("Restore") {
@@ -197,9 +227,34 @@ object OpenEqIcons {
     lineTo(3f, 9.6f); lineTo(9.2f, 8.7f); close()
   } }
 
-  val Share by lazy { strokeIcon("Share") {
-    moveTo(17f, 6f); lineTo(7f, 12f); lineTo(17f, 18f)
-  } }
+  val Share by lazy {
+    // Crisp Material Rounded 3-node share glyph (circles + connecting arms)
+    ImageVector.Builder("Share", 24.dp, 24.dp, 24f, 24f).apply {
+      path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+      ) {
+        moveTo(15.4f, 6.5f); lineTo(8.6f, 10.5f)
+        moveTo(8.6f, 13.5f); lineTo(15.4f, 17.5f)
+      }
+      path(fill = SolidColor(Color.Black)) {
+        // Top-right node (18, 5, r=2.8)
+        moveTo(18f, 2.2f); curveTo(19.55f, 2.2f, 20.8f, 3.45f, 20.8f, 5f)
+        curveTo(20.8f, 6.55f, 19.55f, 7.8f, 18f, 7.8f); curveTo(16.45f, 7.8f, 15.2f, 6.55f, 15.2f, 5f)
+        curveTo(15.2f, 3.45f, 16.45f, 2.2f, 18f, 2.2f); close()
+        // Middle-left node (6, 12, r=2.8)
+        moveTo(6f, 9.2f); curveTo(7.55f, 9.2f, 8.8f, 10.45f, 8.8f, 12f)
+        curveTo(8.8f, 13.55f, 7.55f, 14.8f, 6f, 14.8f); curveTo(4.45f, 14.8f, 3.2f, 13.55f, 3.2f, 12f)
+        curveTo(3.2f, 10.45f, 4.45f, 9.2f, 6f, 9.2f); close()
+        // Bottom-right node (18, 19, r=2.8)
+        moveTo(18f, 16.2f); curveTo(19.55f, 16.2f, 20.8f, 17.45f, 20.8f, 19f)
+        curveTo(20.8f, 20.55f, 19.55f, 21.8f, 18f, 21.8f); curveTo(16.45f, 21.8f, 15.2f, 20.55f, 15.2f, 19f)
+        curveTo(15.2f, 17.45f, 16.45f, 16.2f, 18f, 16.2f); close()
+      }
+    }.build()
+  }
 
   val Copy by lazy { strokeIcon("Copy") {
     moveTo(9f, 9f); horizontalLineTo(19f); verticalLineTo(19f); horizontalLineTo(9f); close()

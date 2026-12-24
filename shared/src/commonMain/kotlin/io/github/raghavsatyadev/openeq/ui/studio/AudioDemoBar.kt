@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.openeq.audio.AudioDemoState
@@ -54,29 +57,41 @@ fun AudioDemoCard(
     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
           Icon(OpenEqIcons.GraphicEq, contentDescription = null, tint = scheme.primary)
-          Column {
-            Text("Audio Demo A/B", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+          Column(Modifier.weight(1f)) {
+            Text(
+              text = "Audio Demo A/B",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.SemiBold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
             val status =
               when {
                 audioState.clipping -> "Clipping detected — lower preamp"
                 audioState.error != null -> audioState.error
                 playing != null -> audioState.freq?.let { "${it.toInt()} Hz live" } ?: "Auditioning live"
-                else -> "Safe -18 dBFS default · Soft limiter active"
+                else -> "Safe -18 dBFS · Soft limiter"
               }
             Text(
               text = status,
               style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
               color = if (audioState.clipping || audioState.error != null) scheme.error else scheme.onSurfaceVariant,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          Text("EQ", style = MaterialTheme.typography.labelMedium)
+          Text("EQ", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
           Switch(checked = audioState.eqEnabled, onCheckedChange = onEqEnabledChange)
           if (playing != null) {
             IconButton(onClick = onStop) { Icon(OpenEqIcons.Stop, contentDescription = "Stop demo") }
@@ -94,8 +109,8 @@ fun AudioDemoCard(
         if (canPickWav) {
           AssistChip(
             onClick = onPickWav,
-            leadingIcon = { Icon(OpenEqIcons.AudioFile, contentDescription = null) },
-            label = { Text("Load WAV") },
+            leadingIcon = { Icon(OpenEqIcons.AudioFile, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+            label = { Text("Load WAV", maxLines = 1, softWrap = false) },
           )
         }
       }

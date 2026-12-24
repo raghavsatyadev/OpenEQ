@@ -136,6 +136,10 @@ fun FrequencyGraphCard(
   val latestOnSelect by rememberUpdatedState(onSelectBand)
   var draggingIndex by remember { mutableStateOf<Int?>(null) }
 
+  val padL = 34.dp
+  val padR = 10.dp
+  val padT = 10.dp
+  val padB = 22.dp
   val measuredColor = OpenEqAccents.measuredCurve(darkTheme)
   val targetColor = OpenEqAccents.targetCurve(darkTheme)
   val eqColor = OpenEqAccents.eqCurve(darkTheme)
@@ -155,8 +159,9 @@ fun FrequencyGraphCard(
     shape = RoundedCornerShape(24.dp),
     color = scheme.surfaceContainerLow,
   ) {
-    Column(modifier = Modifier.padding(if (compact) 12.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val pad = if (compact) 12.dp else 14.dp
+    Column(modifier = Modifier.padding(vertical = pad), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
+      Column(Modifier.fillMaxWidth().padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text = iem.displayName,
           style = MaterialTheme.typography.titleMedium,
@@ -177,12 +182,10 @@ fun FrequencyGraphCard(
         )
       }
       Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pad),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        AssistChip(onClick = onOpenCurvePicker, label = { Text("Curves", style = MaterialTheme.typography.labelSmall) })
-        AssistChip(onClick = onCycleNormalization, label = { Text("Norm", style = MaterialTheme.typography.labelSmall) })
         GraphChip("IEM", showMeasured, measuredColor) { onToggleOverlay(!showMeasured, null, null, null, null) }
         GraphChip("Target", showTarget, targetColor) { onToggleOverlay(null, !showTarget, null, null, null) }
         GraphChip("EQ", showEqCurve, eqColor) { onToggleOverlay(null, null, !showEqCurve, null, null) }
@@ -190,13 +193,16 @@ fun FrequencyGraphCard(
         if (iem.left != null && iem.right != null) {
           GraphChip("L/R", showChannelsLR, targetColor) { onToggleOverlay(null, null, null, null, !showChannelsLR) }
         }
+        AssistChip(onClick = onCycleNormalization, label = { Text("Norm", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
+        AssistChip(onClick = onOpenCurvePicker, label = { Text("Curves", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
       }
 
       Box(
         modifier =
           Modifier
             .fillMaxWidth()
-            .height(if (compact) 185.dp else 240.dp)
+            .padding(horizontal = pad)
+            .height(if (compact) 172.dp else 240.dp)
             .background(scheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
             .padding(4.dp)
       ) {
@@ -210,44 +216,34 @@ fun FrequencyGraphCard(
               }
               .pointerInput(Unit) {
                 detectTapGestures { offset ->
-                  val padL = 34.dp.toPx()
-                  val padR = 10.dp.toPx()
-                  val padT = 10.dp.toPx()
-                  val padB = 22.dp.toPx()
-                  val w = (size.width - padL - padR).coerceAtLeast(1f)
-                  val h = (size.height - padT - padB).coerceAtLeast(1f)
+                  val l = padL.toPx(); val t = padT.toPx()
+                  val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
+                  val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
                   val hit =
                     latestBands.indices.minByOrNull { idx ->
                       val b = latestBands[idx]
-                      val bx = padL + freqToX(b.freq, w)
-                      val by = padT + dbToY(b.gain, h)
-                      hypot(offset.x - bx, offset.y - by)
+                      hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h)))
                     }
                   if (hit != null) {
                     val b = latestBands[hit]
-                    val dist = hypot(offset.x - (padL + freqToX(b.freq, w)), offset.y - (padT + dbToY(b.gain, h)))
-                    if (dist <= 30.dp.toPx()) latestOnSelect(hit)
+                    if (hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h))) <= 30.dp.toPx()) latestOnSelect(hit)
                   }
                 }
               }
               .pointerInput(Unit) {
                 detectDragGestures(
                   onDragStart = { offset ->
-                    val padL = 34.dp.toPx()
-                    val padR = 10.dp.toPx()
-                    val padT = 10.dp.toPx()
-                    val padB = 22.dp.toPx()
-                    val w = (size.width - padL - padR).coerceAtLeast(1f)
-                    val h = (size.height - padT - padB).coerceAtLeast(1f)
+                    val l = padL.toPx(); val t = padT.toPx()
+                    val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
+                    val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
                     val nearest =
                       latestBands.indices.minByOrNull { idx ->
                         val b = latestBands[idx]
-                        hypot(offset.x - (padL + freqToX(b.freq, w)), offset.y - (padT + dbToY(b.gain, h)))
+                        hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h)))
                       }
                     if (nearest != null) {
                       val b = latestBands[nearest]
-                      val dist = hypot(offset.x - (padL + freqToX(b.freq, w)), offset.y - (padT + dbToY(b.gain, h)))
-                      if (dist <= 36.dp.toPx()) {
+                      if (hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h))) <= 36.dp.toPx()) {
                         draggingIndex = nearest
                         latestOnSelect(nearest)
                       }
@@ -258,17 +254,14 @@ fun FrequencyGraphCard(
                   onDrag = { change, _ ->
                     val idx = draggingIndex ?: return@detectDragGestures
                     change.consume()
-                    val padL = 34.dp.toPx()
-                    val padR = 10.dp.toPx()
-                    val padT = 10.dp.toPx()
-                    val padB = 22.dp.toPx()
-                    val w = (size.width - padL - padR).coerceAtLeast(1f)
-                    val h = (size.height - padT - padB).coerceAtLeast(1f)
-                    val freq = xToFreq((change.position.x - padL).coerceIn(0f, w), w)
+                    val l = padL.toPx(); val t = padT.toPx()
+                    val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
+                    val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
+                    val freq = xToFreq((change.position.x - l).coerceIn(0f, w), w)
                     val band = latestBands.getOrNull(idx)
                     val gain =
                       if (band != null && !band.type.usesGain) 0.0
-                      else yToDb((change.position.y - padT).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
+                      else yToDb((change.position.y - t).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
                     latestOnDrag(idx, roundTo(freq, 0), roundTo(gain, 1))
                   },
                 )
@@ -387,7 +380,7 @@ private fun GraphChip(label: String, selected: Boolean, dot: Color, onClick: () 
   FilterChip(
     selected = selected,
     onClick = onClick,
-    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+    label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
     leadingIcon = {
       Canvas(Modifier.size(8.dp)) {
         drawCircle(color = if (selected) dot else dot.copy(alpha = 0.35f), radius = 4.dp.toPx())

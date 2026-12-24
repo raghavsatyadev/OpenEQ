@@ -89,7 +89,7 @@ fun SafetyBanner(
       }
       if (canFix) {
         FilledTonalButton(onClick = onApplySafePreamp) {
-          Text("Auto preamp")
+          Text("Auto preamp", maxLines = 1, softWrap = false)
         }
       }
     }

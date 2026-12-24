@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -129,8 +133,9 @@ fun TasteTunerPanel(
           enabled = !busy,
           modifier = Modifier.fillMaxWidth(),
         ) {
-          Icon(OpenEqIcons.AutoAwesome, contentDescription = null)
-          Text(if (busy) "Shaping 3 presets…" else "Generate 3 Safe Presets")
+          Icon(OpenEqIcons.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text(if (busy) "Shaping 3 presets…" else "Generate 3 Safe Presets", maxLines = 1, softWrap = false)
         }
 
         if (!note.isNullOrBlank()) {
@@ -171,12 +176,16 @@ fun TasteTunerPanel(
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
               Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                  modifier = Modifier.weight(1f),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                   if (active) {
-                    Icon(OpenEqIcons.CheckCircle, contentDescription = "Active", tint = scheme.primary)
+                    Icon(OpenEqIcons.CheckCircle, contentDescription = "Active", tint = scheme.primary, modifier = Modifier.size(18.dp))
                   }
                   Text(
                     text = "${preset.tierLabel} · ${preset.title}",
@@ -189,6 +198,8 @@ fun TasteTunerPanel(
                   text = "${preset.bands.size} bands · ${roundTo(preset.preamp, 1)} dB",
                   style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                   color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                  maxLines = 1,
+                  softWrap = false,
                 )
               }
               Text(
@@ -206,13 +217,15 @@ fun TasteTunerPanel(
               if (active) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                   FilledTonalButton(onClick = onSavePreset) {
-                    Icon(OpenEqIcons.Save, contentDescription = null)
-                    Text("Save")
+                    Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text("Save", maxLines = 1, softWrap = false)
                   }
                   if (isDeviceLinked) {
                     Button(onClick = onPushPreset, enabled = !isDeviceBusy) {
-                      Icon(OpenEqIcons.Upload, contentDescription = null)
-                      Text("Push to DAC")
+                      Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                      Text("Push to DAC", maxLines = 1, softWrap = false)
                     }
                   }
                 }

@@ -3,14 +3,21 @@ package io.github.raghavsatyadev.openeq.ui.studio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +27,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.openeq.dsp.FilterType
@@ -31,6 +39,7 @@ import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
 /** Adaptive Studio screen: single column on phones (<840dp), 58%/42% split desk on Desktop/tablets. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudioScreen(
   state: StudioUiState,
@@ -126,20 +135,28 @@ fun StudioScreen(
 
   val controlsColumn: @Composable (Modifier) -> Unit = { colMod ->
     Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      val actionPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
         if (session != null) {
-          Button(onClick = onPushToDevice, enabled = !state.isDeviceBusy, modifier = Modifier.weight(1f)) {
-            Icon(OpenEqIcons.Upload, contentDescription = null)
-            Text("Push to ${session.device.name.take(16)}")
+          Button(onClick = onPushToDevice, enabled = !state.isDeviceBusy, contentPadding = actionPadding) {
+            Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Push to ${session.device.name.take(16)}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
           }
         }
-        FilledTonalButton(onClick = onSaveProfile, modifier = if (session == null) Modifier.weight(1f) else Modifier) {
-          Icon(OpenEqIcons.Save, contentDescription = null)
-          Text("Save")
+        FilledTonalButton(onClick = onSaveProfile, contentPadding = actionPadding) {
+          Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text("Save", maxLines = 1, softWrap = false)
         }
-        FilledTonalButton(onClick = onOpenExport) {
-          Icon(OpenEqIcons.Share, contentDescription = null)
-          Text("Export")
+        FilledTonalButton(onClick = onOpenExport, contentPadding = actionPadding) {
+          Icon(OpenEqIcons.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text("Export", maxLines = 1, softWrap = false)
         }
       }
 
@@ -150,7 +167,7 @@ fun StudioScreen(
             onClick = { onSelectSection(sec) },
             shape = SegmentedButtonDefaults.itemShape(index = idx, count = StudioSection.entries.size),
           ) {
-            Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
           }
         }
       }

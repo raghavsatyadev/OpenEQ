@@ -8,15 +8,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -112,13 +115,15 @@ fun ExportProfileDialog(
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (canSaveFile) {
           FilledTonalButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }) {
-            Icon(OpenEqIcons.Download, contentDescription = null)
-            Text("Save file")
+            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Save file", maxLines = 1, softWrap = false)
           }
         }
         Button(onClick = { onCopy(payload) }) {
-          Icon(OpenEqIcons.Copy, contentDescription = null)
-          Text("Copy")
+          Icon(OpenEqIcons.Copy, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Text("Copy", maxLines = 1, softWrap = false)
         }
       }
     },
@@ -149,8 +154,9 @@ fun ImportContentDialog(
         )
         if (canPickFile) {
           FilledTonalButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) {
-            Icon(OpenEqIcons.FileOpen, contentDescription = null)
-            Text("Pick file from device")
+            Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Pick file from device", maxLines = 1, softWrap = false)
           }
         }
         OutlinedTextField(

@@ -95,6 +95,8 @@ data class OpenEqShellActions(
   val onPickImportFile: () -> Unit = {},
   val onImportText: (String, String) -> Unit = { _, _ -> },
   val onLoadProfile: (SavedProfile) -> Unit = {},
+  val onDismissEqReview: () -> Unit = {},
+  val onUndoEqLoad: () -> Unit = {},
   val onToggleFavorite: (Long, Boolean) -> Unit = { _, _ -> },
   val onDeleteProfile: (Long) -> Unit = {},
   val onSelectIem: (FrCurve) -> Unit = {},

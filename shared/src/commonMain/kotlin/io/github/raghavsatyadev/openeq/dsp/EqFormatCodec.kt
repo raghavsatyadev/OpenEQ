@@ -71,11 +71,19 @@ object EqFormatCodec {
   /** Wavelet's 127-band `GraphicEQ.txt`, preamp included. */
   fun toGraphicEqText(profile: EqProfile): String = GraphicEqText.export(profile)
 
-  /** Parametric bands that follow a GraphicEQ preset. */
+  /**
+   * Parametric bands that follow a GraphicEQ preset. These files have the preamp baked into every
+   * point, so the level most of the curve sits at becomes the preamp and the bands keep the tone.
+   */
   suspend fun fitGraphicEq(
     content: ImportedContent.GraphicEq,
     config: AutoEqConfig = AutoEqConfig(maxFreq = 20_000.0),
-  ): AutoEqResult = AutoEqSolver.fitCurve(content.curve, config, content.name)
+  ): AutoEqResult {
+    val level = FrMath.sample(content.curve, BiquadMath.logGrid()).sorted().let { it[it.size / 2] }
+    val shape = content.curve.map { it.copy(db = it.db - level) }
+    val fitted = AutoEqSolver.fitCurve(shape, config, content.name)
+    return fitted.copy(profile = fitted.profile.copy(preamp = minOf(fitted.profile.preamp, level)))
+  }
 
   fun parsePoweramp(text: String): List<ParsedEq> = PowerampJson.parse(text)
 

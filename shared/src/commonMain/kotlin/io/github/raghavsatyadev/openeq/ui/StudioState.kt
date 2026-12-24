@@ -113,6 +113,7 @@ data class StudioUiState(
   val autoEqSummary: String? = null,
   val exportModalProfile: EqProfile? = null,
   val importDialogOpen: Boolean = false,
+  val eqReview: EqLoadReview? = null,
   val snackbar: String? = null,
 ) {
   val currentProfile: EqProfile

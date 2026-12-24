@@ -21,13 +21,13 @@ import io.github.raghavsatyadev.openeq.dsp.EasyEqMapper
 import io.github.raghavsatyadev.openeq.dsp.EasyEqState
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
-import io.github.raghavsatyadev.openeq.dsp.EqProfile
 import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.FrMath
 import io.github.raghavsatyadev.openeq.dsp.ImportedContent
 import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
+import io.github.raghavsatyadev.openeq.dsp.formatDecimal
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +61,7 @@ class StudioController(
     StudioHardwareBridge(services, scope, _state, ::syncAudioEq, ::resetEqFlat, ::toast)
 
   private val iemChoice = IemChoiceBridge(services, _state, ::solveAutoEq)
+  private val eqLoads = EqLoadBridge(_state, ::syncAudioEq)
 
   private var autoEqJob: Job? = null
   private var tasteJob: Job? = null
@@ -410,22 +411,27 @@ class StudioController(
     }
   }
 
-  fun loadSavedProfile(saved: SavedProfile) = loadProfileDirectly(saved.profile, "Loaded \"${saved.profile.name}\"")
+  fun loadSavedProfile(saved: SavedProfile) = eqLoads.load(saved.profile, "Loaded \"${saved.profile.name}\"")
   fun toggleFavorite(id: Long, favorite: Boolean) { scope.launch { runCatching { services.repository.setFavorite(id, favorite) } } }
   fun deleteSavedProfile(id: Long) { scope.launch { runCatching { services.repository.deleteProfile(id) } } }
   fun deleteImportedCurve(id: Long) { scope.launch { runCatching { services.repository.deleteCurve(id) } } }
 
   fun importText(text: String, fallbackName: String = "Imported") {
+    val name = fallbackName.replace(Regex("\\.(txt|json|csv)$", RegexOption.IGNORE_CASE), "")
     scope.launch {
-      when (val parsed = withContext(Dispatchers.Default) { EqFormatCodec.import(text, fallbackName) }) {
+      when (val parsed = withContext(Dispatchers.Default) { EqFormatCodec.import(text, name) }) {
         is ImportedContent.Profiles -> {
           val first = parsed.items.first().profile
-          loadProfileDirectly(first, "Imported EQ \"${first.name}\"")
+          eqLoads.load(first, "Imported EQ \"${first.name}\"")
           runCatching { services.repository.saveProfile(first, ProfileSource.Import) }
         }
         is ImportedContent.GraphicEq -> {
           val fitted = withContext(Dispatchers.Default) { EqFormatCodec.fitGraphicEq(parsed) }
-          loadProfileDirectly(fitted.profile, "Fitted GraphicEQ into ${fitted.profile.bands.size} bands")
+          val note =
+            "The file has ${parsed.curve.size} graphic EQ points. OpenEQ turned them into ${fitted.profile.bands.size} bands " +
+              "that follow it within ${formatDecimal(fitted.errorAfter, 1)} dB on average."
+          eqLoads.load(fitted.profile, "Imported EQ \"${parsed.name}\"", note)
+          runCatching { services.repository.saveProfile(fitted.profile, ProfileSource.Import) }
         }
         is ImportedContent.Measurement -> {
           runCatching { services.repository.saveCurve(parsed.curve) }
@@ -440,34 +446,13 @@ class StudioController(
 
   fun handleDeepLink(uri: String) {
     val parsed = EqFormatCodec.parseShareLink(uri) ?: return
-    loadProfileDirectly(parsed.profile, "Opened shared EQ \"${parsed.profile.name.ifBlank { "Shared EQ" }}\"")
+    eqLoads.load(parsed.profile, "Opened shared EQ \"${parsed.profile.name.ifBlank { "Shared EQ" }}\"")
   }
+
+  fun dismissEqReview() = eqLoads.dismiss()
+  fun undoEqLoad() = eqLoads.undo()
 
   fun handleUsbAttached() = scanDevices(includeBle = false)
-
-  private fun loadProfileDirectly(profile: EqProfile, toastMsg: String) {
-    val safeBands = profile.bands.ifEmpty { defaultStarterBands() }
-    val shouldAutoPreamp = profile.preamp >= 0.0 && safeBands.any { it.isAudible && it.type.usesGain && it.gain > 0.0 }
-    val safePreamp =
-      if (shouldAutoPreamp) BiquadMath.autoPreamp(safeBands)
-      else if (profile.preamp.isFinite()) profile.preamp.coerceIn(-24.0, 0.0)
-      else 0.0
-    _state.update { cur ->
-      val next =
-        cur.copy(
-          profileName = profile.name.ifBlank { "Imported EQ" },
-          bands = safeBands,
-          preampDb = safePreamp,
-          autoPreamp = shouldAutoPreamp,
-          selectedBandIndex = safeBands.indices.firstOrNull(),
-          activeDestination = MainDestination.STUDIO,
-          iemPicker = null,
-        )
-      next.copy(safety = recomputeSafety(next))
-    }
-    syncAudioEq()
-    toast(toastMsg)
-  }
 
   private fun mutateBands(transform: (List<EqBand>) -> List<EqBand>) {
     _state.update { cur ->

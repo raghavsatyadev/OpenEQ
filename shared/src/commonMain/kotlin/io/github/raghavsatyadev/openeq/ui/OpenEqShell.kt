@@ -56,11 +56,13 @@ import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
+import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.NormalizeMode
 import io.github.raghavsatyadev.openeq.ui.components.DangerousPushDialog
 import io.github.raghavsatyadev.openeq.ui.components.DeviceLinkPill
 import io.github.raghavsatyadev.openeq.ui.devices.DevicesScreen
+import io.github.raghavsatyadev.openeq.ui.library.EqReviewDialog
 import io.github.raghavsatyadev.openeq.ui.library.ExportProfileDialog
 import io.github.raghavsatyadev.openeq.ui.library.IemPickerDialog
 import io.github.raghavsatyadev.openeq.ui.library.ImportContentDialog
@@ -334,6 +336,16 @@ fun OpenEqShell(
       onPickFile = actions.onPickImportFile,
       onImportText = actions.onImportText,
       onDismiss = { actions.onSetImportDialog(false) },
+    )
+  }
+
+  state.eqReview?.takeIf { state.onboardingComplete && !state.importDialogOpen }?.let { review ->
+    EqReviewDialog(
+      review = review,
+      showBands = state.level != ExperienceLevel.BEGINNER,
+      linkedDevice = state.connectedSession?.device?.name,
+      onUndo = actions.onUndoEqLoad,
+      onKeep = actions.onDismissEqReview,
     )
   }
 

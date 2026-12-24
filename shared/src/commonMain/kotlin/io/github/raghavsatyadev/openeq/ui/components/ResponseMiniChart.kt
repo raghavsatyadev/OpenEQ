@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -29,40 +30,53 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
+import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
 /** Fixed scale, so two charts can be compared by eye. */
 private const val RANGE_DB = 12.0
 
-/** Read-only picture of what an EQ does: above the line is louder, below is quieter. */
+private fun toneResponse(bands: List<EqBand>) = BiquadMath.response(bands, BiquadMath.logGrid(count = 96))
+
+private fun DoubleArray.thirds(): List<Double> = toList().chunked(size / 3) { roundTo(it.average(), 1) + 0.0 }
+
+/** Average change in dB of the bass, mids and treble. */
+fun toneLevels(bands: List<EqBand>): List<Double> = toneResponse(bands).thirds()
+
+/** Read-only picture of what an EQ does: above the line is louder, below is quieter. [previousBands] is dashed behind it. */
 @Composable
 fun ResponseMiniChart(
   bands: List<EqBand>,
   modifier: Modifier = Modifier,
+  previousBands: List<EqBand>? = null,
   chartHeight: Dp = 56.dp,
   lineColor: Color = MaterialTheme.colorScheme.primary,
   labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-  val response = remember(bands) { BiquadMath.response(bands, BiquadMath.logGrid(count = 96)) }
+  val response = remember(bands) { toneResponse(bands) }
+  val previous = remember(previousBands) { previousBands?.let(::toneResponse) }
   val description =
     remember(response) {
-      val third = response.size / 3
-      fun change(from: Int, to: Int): String {
-        val db = roundTo(response.slice(from until to).average(), 1)
-        return if (db > 0) "+$db dB" else "$db dB"
-      }
-      "EQ shape: bass ${change(0, third)}, mids ${change(third, third * 2)}, treble ${change(third * 2, response.size)}"
+      val (bass, mids, treble) = response.thirds().map { "${formatSigned(it)} dB" }
+      "EQ shape: bass $bass, mids $mids, treble $treble"
     }
   Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description }) {
     Canvas(Modifier.fillMaxWidth().height(chartHeight)) {
       fun y(db: Double) = (size.height * (0.5 - db.coerceIn(-RANGE_DB, RANGE_DB) / (2 * RANGE_DB))).toFloat()
       drawLine(labelColor.copy(alpha = 0.4f), Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
-      val line = Path()
-      response.forEachIndexed { i, db ->
-        val x = size.width * i / (response.size - 1)
-        if (i == 0) line.moveTo(x, y(db)) else line.lineTo(x, y(db))
+      fun pathOf(levels: DoubleArray) =
+        Path().apply {
+          levels.forEachIndexed { i, db ->
+            val x = size.width * i / (levels.size - 1)
+            if (i == 0) moveTo(x, y(db)) else lineTo(x, y(db))
+          }
+        }
+      previous?.let {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+        drawPath(pathOf(it), labelColor, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
       }
+      val line = pathOf(response)
       val fill =
         Path().apply {
           addPath(line)

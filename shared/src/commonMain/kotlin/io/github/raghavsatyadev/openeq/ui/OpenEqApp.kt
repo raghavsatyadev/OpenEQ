@@ -91,6 +91,8 @@ fun OpenEqApp(
         },
         onImportText = controller::importText,
         onLoadProfile = controller::loadSavedProfile,
+        onDismissEqReview = controller::dismissEqReview,
+        onUndoEqLoad = controller::undoEqLoad,
         onToggleFavorite = controller::toggleFavorite,
         onDeleteProfile = controller::deleteSavedProfile,
         onSelectIem = controller::selectIem,

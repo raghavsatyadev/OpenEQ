@@ -34,14 +34,14 @@ fun MacrobenchmarkScope.skipOnboardingIfShown() {
     if (device.wait(Until.hasObject(button), 4_000)) onFresh(button) { it.click() }
     device.waitForIdle()
   }
-  check(device.wait(Until.hasObject(By.desc("Studio")), 8_000)) { "Studio never appeared" }
+  check(device.wait(Until.hasObject(By.text("Studio")), 8_000)) { "Studio never appeared" }
 }
 
 /**
- * Taps a tab of the bottom bar / rail by its label (the icon exposes it as the content description).
+ * Taps a tab of the bottom bar / rail by its label (a labelled item hides the description of its icon).
  */
 fun MacrobenchmarkScope.openTab(label: String) {
-  val tab = By.desc(label)
+  val tab = By.text(label)
   check(device.wait(Until.hasObject(tab), 8_000) && onFresh(tab) { it.click() }) {
     "Tab not on screen: $label"
   }

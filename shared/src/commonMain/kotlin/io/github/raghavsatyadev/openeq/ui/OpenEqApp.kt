@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.openeq.OpenEqServices
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqTheme
 import kotlinx.coroutines.flow.Flow
@@ -124,6 +125,7 @@ fun OpenEqApp(
   val content: @Composable () -> Unit = {
     OpenEqShell(state = state, hooks = hooks, actions = actions)
     DiagnosticsHost()
+    UpdateDialog(LocalAppUpdates.current)
   }
 
   if (wrapTheme) OpenEqTheme(mode = state.theme) { content() } else content()

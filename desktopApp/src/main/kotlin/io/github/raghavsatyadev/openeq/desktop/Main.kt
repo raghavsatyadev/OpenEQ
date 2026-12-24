@@ -62,8 +62,6 @@ fun main() {
   val hooks =
     PlatformHooks(
       isDesktop = true,
-      versionName = version,
-      selfUpdateEnabled = false,
       copyToClipboard = { text ->
         runCatching {
           Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)

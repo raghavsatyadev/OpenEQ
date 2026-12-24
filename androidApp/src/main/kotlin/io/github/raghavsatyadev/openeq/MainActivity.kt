@@ -11,8 +11,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import io.github.raghavsatyadev.openeq.audio.WavClip
+import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
 import io.github.raghavsatyadev.openeq.ui.OpenEqApp
 import io.github.raghavsatyadev.openeq.ui.PlatformHooks
 import io.github.vinceglb.filekit.FileKit
@@ -58,12 +60,13 @@ class MainActivity : ComponentActivity() {
       handleIntent(intent)
     }
 
-    val services = (application as OpenEqApplication).services
+    val app = application as OpenEqApplication
+    val services = app.services
+    // At most once a day; shows a dialog only when a newer release exists.
+    app.updates.check(manual = false)
     val hooks =
       PlatformHooks(
         isDesktop = false,
-        versionName = BuildConfig.VERSION_NAME,
-        selfUpdateEnabled = BuildConfig.SELF_UPDATE_ENABLED,
         requestBluetoothPermissions = ::requestBtPermissions,
         requestLocalNetworkPermission = ::requestLocalNetworkPermission,
         copyToClipboard = ::copyText,
@@ -95,14 +98,16 @@ class MainActivity : ComponentActivity() {
       )
 
     setContent {
-      OpenEqApp(
-        services = services,
-        hooks = hooks,
-        deepLinks = deepLinksFlow,
-        usbAttachEvents = usbAttachFlow,
-        bleScanEvents = bleScanFlow,
-        wrapTheme = true,
-      )
+      CompositionLocalProvider(LocalAppUpdates provides app.updates) {
+        OpenEqApp(
+          services = services,
+          hooks = hooks,
+          deepLinks = deepLinksFlow,
+          usbAttachEvents = usbAttachFlow,
+          bleScanEvents = bleScanFlow,
+          wrapTheme = true,
+        )
+      }
     }
   }
 

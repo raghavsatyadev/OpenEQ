@@ -127,12 +127,9 @@ fun defaultStarterBands(): List<EqBand> =
 /** Platform capabilities injected by Android or Desktop host. */
 data class PlatformHooks(
   val isDesktop: Boolean = false,
-  val versionName: String = "0.1.0",
-  val selfUpdateEnabled: Boolean = false,
   val requestBluetoothPermissions: () -> Unit = {},
   val requestLocalNetworkPermission: () -> Unit = {},
   val copyToClipboard: (String) -> Unit = {},
-  val checkForUpdates: (() -> Unit)? = null,
   val pickTextFile: (suspend () -> Pair<String, String>?)? = null,
   val pickWavFile: (suspend () -> Pair<String, ByteArray>?)? = null,
   val saveTextFile: (suspend (suggestedName: String, content: String) -> Boolean)? = null,

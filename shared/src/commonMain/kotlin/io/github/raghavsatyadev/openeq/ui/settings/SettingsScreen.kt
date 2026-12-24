@@ -38,10 +38,13 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
+import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
 import io.github.raghavsatyadev.openeq.ai.AiBackendMode
 import io.github.raghavsatyadev.openeq.ai.AiConfig
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.RemoteAiProvider
+import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -59,14 +62,12 @@ fun SettingsScreen(
   theme: AppThemeMode,
   aiConfig: AiConfig,
   onDeviceStatus: OnDeviceAiStatus,
-  versionName: String,
-  selfUpdateEnabled: Boolean,
   showDiagnosticsSection: Boolean = true,
   onThemeChange: (AppThemeMode) -> Unit,
   onSaveAiConfig: (AiConfig) -> Unit,
   onRerunOnboarding: () -> Unit,
-  onCheckUpdates: (() -> Unit)?,
   modifier: Modifier = Modifier,
+  updates: AppUpdates = LocalAppUpdates.current,
 ) {
   val scheme = MaterialTheme.colorScheme
   var draftMode by remember(aiConfig) { mutableStateOf(aiConfig.backendMode) }
@@ -201,23 +202,9 @@ fun SettingsScreen(
       }
 
       // 5. Updates (Dev/Git builds only — never Prod)
-      if (selfUpdateEnabled && onCheckUpdates != null) {
+      if (updates.isEnabled) {
         Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
-          Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Column(Modifier.weight(1f)) {
-              Text("Updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-              Text("OpenEQ $versionName · GitHub Releases", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            }
-            FilledTonalButton(onClick = onCheckUpdates) {
-              Icon(OpenEqIcons.SystemUpdate, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-              Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-              Text("Check", maxLines = 1, softWrap = false)
-            }
-          }
+          UpdateSettingsRow(updates)
         }
       }
     }
@@ -232,12 +219,9 @@ private fun SettingsPreview() =
       theme = AppThemeMode.LIGHT,
       aiConfig = AiConfig(),
       onDeviceStatus = OnDeviceAiStatus.Ready,
-      versionName = "0.1.0",
-      selfUpdateEnabled = true,
       showDiagnosticsSection = false,
       onThemeChange = {},
       onSaveAiConfig = {},
       onRerunOnboarding = {},
-      onCheckUpdates = {},
     )
   }

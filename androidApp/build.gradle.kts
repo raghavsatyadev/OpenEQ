@@ -26,19 +26,16 @@ android {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appId.get()
       resValue("string", "app_name", libs.versions.appName.get())
-      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
     }
     create("Git") {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appId.get()
       resValue("string", "app_name", libs.versions.appName.get())
-      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
     create("Dev") {
       dimension = "isPlayStoreVersion"
       applicationId = "${libs.versions.appId.get()}.debug"
       resValue("string", "app_name", "${libs.versions.appName.get()} [D]")
-      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
   }
   // Release key lives outside the repo: secret.properties (local) or ~/.gradle/gradle.properties (CI).

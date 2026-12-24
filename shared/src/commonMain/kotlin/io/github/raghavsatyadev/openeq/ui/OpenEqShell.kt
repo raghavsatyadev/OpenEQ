@@ -220,13 +220,10 @@ fun OpenEqShell(
             theme = latestState.theme,
             aiConfig = latestState.aiConfig,
             onDeviceStatus = latestState.onDeviceAiStatus,
-            versionName = latestHooks.versionName,
-            selfUpdateEnabled = latestHooks.selfUpdateEnabled,
             showDiagnosticsSection = showDiagnosticsSection,
             onThemeChange = latestActions.onThemeChange,
             onSaveAiConfig = latestActions.onSaveAiConfig,
             onRerunOnboarding = latestActions.onRerunOnboarding,
-            onCheckUpdates = latestHooks.checkForUpdates,
           )
         }
       }

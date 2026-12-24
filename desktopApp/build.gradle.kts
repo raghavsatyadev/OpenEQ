@@ -36,6 +36,9 @@ compose.desktop {
       optimize.set(false)
     }
     jvmArgs += listOf("-Dopeneq.variant=${if (isDevVariant) "dev" else "prod"}")
+    // jSerialComm replaces its extracted read-only library while it looks for the right CPU type.
+    // Java 25 refuses that on Windows without this flag, and serial ports stay unavailable.
+    jvmArgs += "-Djdk.io.File.allowDeleteReadOnlyFiles=true"
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = if (isDevVariant) "OpenEQ [D]" else "OpenEQ"

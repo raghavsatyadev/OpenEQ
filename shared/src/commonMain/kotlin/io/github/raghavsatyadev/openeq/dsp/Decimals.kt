@@ -9,6 +9,7 @@ fun roundTo(
   value: Double,
   digits: Int,
 ): Double {
+  if (!value.isFinite()) return 0.0
   val scale = 10.0.pow(digits)
   return (value * scale).roundToLong() / scale
 }
@@ -18,6 +19,7 @@ fun formatDecimal(
   value: Double,
   digits: Int,
 ): String {
+  if (!value.isFinite()) return if (digits <= 0) "0" else "0." + "0".repeat(digits)
   val scale = 10.0.pow(digits).roundToLong()
   val scaled = (abs(value) * scale).roundToLong()
   val sign = if (value < 0 && scaled != 0L) "-" else ""
@@ -53,4 +55,13 @@ fun formatCompact(
 ): String {
   val text = formatDecimal(value, maxDigits)
   return if ('.' in text) text.trimEnd('0').trimEnd('.') else text
+}
+
+/** Whole-Hz readout for UI sliders and band summaries (`54.74` -> `55`, `2399.8` -> `2400`). */
+fun formatFreqHz(hz: Double): String = formatDecimal(roundTo(hz, 0), 0)
+
+/** Compact whole-Hz chip readout (`54.74` -> `55`, `2399.8` -> `2.4k`, `2750` -> `2.75k`, `10000` -> `10k`). */
+fun formatFreqCompact(hz: Double): String {
+  val whole = roundTo(hz, 0)
+  return if (whole >= 1000.0) "${formatCompact(whole / 1000.0, 2)}k" else formatDecimal(whole, 0)
 }

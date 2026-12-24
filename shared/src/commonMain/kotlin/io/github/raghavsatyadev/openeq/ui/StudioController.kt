@@ -100,7 +100,7 @@ class StudioController(
         val pulledPreamp = (link as? HardwareLinkState.Connected)?.session?.preamp
         _state.update { cur ->
           val loadFromDevice =
-            cur.linkState !is HardwareLinkState.Connected &&
+            cur.connectedSession?.device?.key != (link as? HardwareLinkState.Connected)?.session?.device?.key &&
               link is HardwareLinkState.Connected &&
               !pulledBands.isNullOrEmpty()
           val next =
@@ -331,7 +331,7 @@ class StudioController(
             state.copy(
               autoEqRunning = false,
               autoEqSummary =
-                "Error reduced ${roundTo(result.errorBefore, 2)} dB → ${roundTo(result.errorAfter, 2)} dB (${result.profile.bands.size} bands)",
+                "Matched target within ${formatDecimal(result.errorAfter, 2)} dB (was ${formatDecimal(result.errorBefore, 2)} dB off · ${result.profile.bands.size} bands)",
               profileName = result.profile.name,
               bands = result.profile.bands.ifEmpty { defaultStarterBands() },
               preampDb = result.profile.preamp,
@@ -418,7 +418,21 @@ class StudioController(
   fun loadSavedProfile(saved: SavedProfile) = eqLoads.load(saved.profile, "Loaded \"${saved.profile.name}\"")
   fun toggleFavorite(id: Long, favorite: Boolean) { scope.launch { runCatching { services.repository.setFavorite(id, favorite) } } }
   fun deleteSavedProfile(id: Long) { scope.launch { runCatching { services.repository.deleteProfile(id) } } }
-  fun deleteImportedCurve(id: Long) { scope.launch { runCatching { services.repository.deleteCurve(id) } } }
+  fun deleteImportedCurve(id: Long) {
+    val deleted = _state.value.libraryCurves.firstOrNull { it.id == id }?.curve
+    scope.launch {
+      runCatching { services.repository.deleteCurve(id) }
+        .onSuccess {
+          if (deleted != null) {
+            if (!deleted.isTarget && _state.value.selectedIem.displayName == deleted.displayName) {
+              selectIem(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.iems.first())
+            } else if (deleted.isTarget && _state.value.selectedTarget.name == deleted.name) {
+              selectTarget(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.harmanInEar)
+            }
+          }
+        }
+    }
+  }
 
   fun importText(text: String, fallbackName: String = "Imported") {
     val name = fallbackName.replace(Regex("\\.(txt|json|csv)$", RegexOption.IGNORE_CASE), "")

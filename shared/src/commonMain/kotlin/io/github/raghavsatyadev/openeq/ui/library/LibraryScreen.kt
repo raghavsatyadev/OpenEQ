@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.openeq.ui.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -182,34 +186,56 @@ fun LibraryScreen(
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       iems.forEachIndexed { idx, entry ->
         val selected = entry.curve.displayName == selectedIem.displayName
+        val shape = segmentedItemShape(idx, iems.size)
         Surface(
-          shape = segmentedItemShape(idx, iems.size),
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(shape)
+              .then(if (!selected) Modifier.clickable(role = Role.Button) { onSelectIem(entry.curve) } else Modifier),
+          shape = shape,
           color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
         ) {
           Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(
                 text = entry.curve.displayName,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
               )
-              Text(
-                text = entry.curve.category.ifBlank { "Imported FR" },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (selected) scheme.onPrimaryContainer.copy(alpha = 0.80f) else scheme.onSurfaceVariant,
-              )
-            }
-            FilledTonalButton(onClick = { onSelectIem(entry.curve) }) {
-              Text(if (selected) "Active" else "Use", maxLines = 1, softWrap = false)
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                if (selected) {
+                  ActiveCurveBadge(
+                    containerColor = scheme.primary,
+                    contentColor = scheme.onPrimary,
+                  )
+                }
+                Text(
+                  text = entry.curve.category.ifBlank { "Imported FR" },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = if (selected) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+                )
+              }
             }
             if (entry.id != null) {
               IconButton(onClick = { pendingDeleteCurve = entry }) {
-                Icon(OpenEqIcons.Delete, contentDescription = "Delete curve")
+                Icon(
+                  imageVector = OpenEqIcons.Delete,
+                  contentDescription = "Delete curve",
+                  tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                )
+              }
+            }
+            if (!selected) {
+              FilledTonalButton(onClick = { onSelectIem(entry.curve) }) {
+                Text("Use", maxLines = 1, softWrap = false)
               }
             }
           }
@@ -222,30 +248,48 @@ fun LibraryScreen(
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       targets.forEachIndexed { idx, entry ->
         val selected = entry.curve.name == selectedTarget.name
+        val shape = segmentedItemShape(idx, targets.size)
         Surface(
-          shape = segmentedItemShape(idx, targets.size),
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(shape)
+              .then(if (!selected) Modifier.clickable(role = Role.Button) { onSelectTarget(entry.curve) } else Modifier),
+          shape = shape,
           color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
         ) {
           Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(
                 text = entry.curve.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
               )
-              Text(
-                text = entry.curve.category,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (selected) scheme.onSecondaryContainer.copy(alpha = 0.80f) else scheme.onSurfaceVariant,
-              )
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                if (selected) {
+                  ActiveCurveBadge(
+                    containerColor = scheme.secondary,
+                    contentColor = scheme.onSecondary,
+                  )
+                }
+                Text(
+                  text = entry.curve.category,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = if (selected) scheme.onSecondaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+                )
+              }
             }
-            FilledTonalButton(onClick = { onSelectTarget(entry.curve) }) {
-              Text(if (selected) "Active" else "Target", maxLines = 1, softWrap = false)
+            if (!selected) {
+              FilledTonalButton(onClick = { onSelectTarget(entry.curve) }) {
+                Text("Target", maxLines = 1, softWrap = false)
+              }
             }
           }
         }
@@ -288,6 +332,38 @@ fun LibraryScreen(
       },
       dismissButton = { TextButton(onClick = { pendingDeleteCurve = null }) { Text("Cancel") } },
     )
+  }
+}
+
+/** Compact non-interactive status badge marking the currently active IEM or Target curve. */
+@Composable
+private fun ActiveCurveBadge(
+  containerColor: Color,
+  contentColor: Color,
+) {
+  Surface(
+    shape = RoundedCornerShape(6.dp),
+    color = containerColor,
+    contentColor = contentColor,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        imageVector = OpenEqIcons.CheckCircle,
+        contentDescription = null,
+        modifier = Modifier.size(12.dp),
+      )
+      Text(
+        text = "Active",
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        softWrap = false,
+      )
+    }
   }
 }
 

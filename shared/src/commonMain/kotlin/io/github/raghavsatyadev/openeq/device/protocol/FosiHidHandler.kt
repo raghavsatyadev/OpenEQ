@@ -11,6 +11,7 @@ import io.github.raghavsatyadev.openeq.device.transport.packet
 import io.github.raghavsatyadev.openeq.device.transport.u8
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.FilterType
+import io.github.raghavsatyadev.openeq.dsp.roundTo
 import kotlinx.coroutines.delay
 
 /** Fosi Audio DACs. Bands travel in feature reports, commits and switches in output reports. */
@@ -80,9 +81,9 @@ class FosiHidHandler(
     if (freq <= 0) return EqBand.Reset.copy(enabled = false)
     return EqBand(
       type = type,
-      freq = compensation.freqIn(freq, gain, type, rate),
-      gain = gain,
-      q = compensation.qIn(q, gain, type, freq),
+      freq = roundTo(compensation.freqIn(freq, gain, type, rate), 0),
+      gain = roundTo(gain, 2),
+      q = roundTo(compensation.qIn(q, gain, type, freq), 2),
       enabled = code != BYPASS,
     )
   }

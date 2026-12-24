@@ -63,7 +63,7 @@ fun OpenEqOnboardingScreen(
                 options =
                   listOf(
                     OnboardingOption(ExperienceLevel.BEGINNER.name, "Complete newbie", ExperienceLevel.BEGINNER.summary, OpenEqIcons.AutoAwesome),
-                    OnboardingOption(ExperienceLevel.INTERMEDIATE.name, "Slightly knowledgeable", ExperienceLevel.INTERMEDIATE.summary, OpenEqIcons.Star),
+                    OnboardingOption(ExperienceLevel.INTERMEDIATE.name, "Slightly knowledgeable", ExperienceLevel.INTERMEDIATE.summary, OpenEqIcons.Tune),
                     OnboardingOption(ExperienceLevel.ADVANCED.name, "Highly knowledgeable", ExperienceLevel.ADVANCED.summary, OpenEqIcons.GraphicEq),
                   ),
               ),

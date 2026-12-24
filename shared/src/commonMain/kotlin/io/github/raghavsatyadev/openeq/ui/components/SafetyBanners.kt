@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -179,6 +180,7 @@ fun DeviceLinkPill(
 ) {
   val scheme = MaterialTheme.colorScheme
   val linked = linkState is HardwareLinkState.Connected || linkState is HardwareLinkState.Busy
+  val connecting = linkState is HardwareLinkState.Connecting
   val bg = if (linked) OpenEqAccents.linkedContainer(darkTheme) else scheme.surfaceContainerHigh
   val fg = if (linked) OpenEqAccents.linkedColor(darkTheme) else scheme.onSurface
   val label =
@@ -199,10 +201,10 @@ fun DeviceLinkPill(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      if (linked) {
-        Box(Modifier.size(8.dp).background(fg, CircleShape))
-      } else {
-        Icon(OpenEqIcons.Usb, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+      when {
+        linked -> Box(Modifier.size(8.dp).background(fg, CircleShape))
+        connecting -> CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = fg)
+        else -> Icon(OpenEqIcons.Usb, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
       }
       Spacer(Modifier.width(6.dp))
       Text(

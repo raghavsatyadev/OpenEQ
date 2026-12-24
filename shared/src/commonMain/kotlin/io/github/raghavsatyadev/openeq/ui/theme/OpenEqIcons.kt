@@ -19,6 +19,15 @@ object OpenEqIcons {
     moveTo(19f, 14f); horizontalLineTo(21f); verticalLineTo(10f); horizontalLineTo(19f); close()
   } }
 
+  val Tune by lazy { strokeIcon("Tune") {
+    moveTo(4f, 6f); horizontalLineTo(10f); moveTo(14f, 6f); horizontalLineTo(20f)
+    moveTo(12f, 4f); verticalLineTo(8f)
+    moveTo(4f, 12f); horizontalLineTo(14f); moveTo(18f, 12f); horizontalLineTo(20f)
+    moveTo(16f, 10f); verticalLineTo(14f)
+    moveTo(4f, 18f); horizontalLineTo(6f); moveTo(10f, 18f); horizontalLineTo(20f)
+    moveTo(8f, 16f); verticalLineTo(20f)
+  } }
+
   val Usb by lazy { icon("Usb") {
     moveTo(15f, 7f); verticalLineTo(11f); horizontalLineTo(16f); verticalLineTo(13f); horizontalLineTo(13f)
     verticalLineTo(5f); horizontalLineTo(15f); lineTo(12f, 1f); lineTo(9f, 5f); horizontalLineTo(11f)

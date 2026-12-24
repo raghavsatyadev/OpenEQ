@@ -39,7 +39,7 @@ internal object WalkplayBands {
       u8(code(FilterType.PK))
     } else {
       CoefficientEncoder.encode(band, SAMPLE_RATE).forEach { i32le(it) }
-      u16le(band.freq.toInt())
+      u16le(band.freq.round())
       u16le((band.q * 256).round())
       u16le((band.gain * 256).round())
       u8(code(band.type))

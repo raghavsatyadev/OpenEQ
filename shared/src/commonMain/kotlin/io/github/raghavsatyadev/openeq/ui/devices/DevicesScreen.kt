@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -25,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,9 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
 import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ConnectionType
@@ -46,8 +48,6 @@ import io.github.raghavsatyadev.openeq.device.DeviceScan
 import io.github.raghavsatyadev.openeq.device.ExtraChange
 import io.github.raghavsatyadev.openeq.device.HardwareLinkState
 import io.github.raghavsatyadev.openeq.device.transport.TransportStatus
-import io.github.raghavsatyadev.openeq.dsp.roundTo
-import io.github.raghavsatyadev.openeq.ui.studio.LabeledSlider
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
@@ -99,6 +99,8 @@ fun DevicesScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
     // 1. Connected Device Hero Card
+    val connectingDevice = (linkState as? HardwareLinkState.Connecting)?.device
+    val isBusyOrConnecting = linkState is HardwareLinkState.Connecting || linkState is HardwareLinkState.Busy
     val session =
       when (linkState) {
         is HardwareLinkState.Connected -> linkState.session
@@ -169,9 +171,15 @@ fun DevicesScreen(
         } else {
           Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             scan.devices.forEachIndexed { idx, device ->
+              val isThisConnecting =
+                connectingDevice != null &&
+                  (connectingDevice.key == device.key || connectingDevice.address == device.address)
+              val isThisConnected =
+                session != null &&
+                  (session.device.key == device.key || session.device.address == device.address)
               Surface(
                 shape = segmentedItemShape(idx, scan.devices.size),
-                color = scheme.surfaceContainerHigh,
+                color = if (isThisConnected) OpenEqAccents.linkedContainer(darkTheme) else scheme.surfaceContainerHigh,
               ) {
                 Row(
                   modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -180,8 +188,16 @@ fun DevicesScreen(
                 ) {
                   Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                      Icon(OpenEqIcons.Usb, contentDescription = null, tint = scheme.primary)
-                      Text(device.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                      Icon(
+                        imageVector = device.connection.icon(),
+                        contentDescription = null,
+                        tint = if (isThisConnected) OpenEqAccents.linkedColor(darkTheme) else scheme.primary,
+                      )
+                      Text(
+                        text = device.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                      )
                     }
                     val flags = buildList {
                       add(device.connection.label)
@@ -190,7 +206,46 @@ fun DevicesScreen(
                     }.joinToString(" · ")
                     Text(flags, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                   }
-                  Button(onClick = { onConnectDevice(device) }) { Text("Link", maxLines = 1, softWrap = false) }
+                  when {
+                    isThisConnecting -> {
+                      FilledTonalButton(onClick = {}, enabled = false) {
+                        CircularProgressIndicator(
+                          modifier = Modifier.size(16.dp),
+                          strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Linking…", maxLines = 1, softWrap = false)
+                      }
+                    }
+                    isThisConnected -> {
+                      Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                      ) {
+                        Icon(
+                          imageVector = OpenEqIcons.CheckCircle,
+                          contentDescription = null,
+                          tint = OpenEqAccents.linkedColor(darkTheme),
+                          modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                          text = "Linked",
+                          style = MaterialTheme.typography.labelLarge,
+                          fontWeight = FontWeight.SemiBold,
+                          color = OpenEqAccents.linkedColor(darkTheme),
+                          maxLines = 1,
+                          softWrap = false,
+                        )
+                      }
+                    }
+                    else -> {
+                      Button(
+                        onClick = { onConnectDevice(device) },
+                        enabled = !isBusyOrConnecting,
+                      ) { Text("Link", maxLines = 1, softWrap = false) }
+                    }
+                  }
                 }
               }
             }
@@ -208,7 +263,13 @@ fun DevicesScreen(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           listOf("WiiM", "Luxsin X9").forEach { model ->
-            FilterChip(selected = networkModel == model, onClick = { networkModel = model }, label = { Text(model) })
+            val selected = networkModel == model
+            FilterChip(
+              selected = selected,
+              onClick = { networkModel = model },
+              border = filterChipEdge(selected),
+              label = { Text(model) },
+            )
           }
         }
         OutlinedTextField(
@@ -221,11 +282,20 @@ fun DevicesScreen(
           shape = RoundedCornerShape(16.dp),
         )
         val lanNeedsPerm = scan.statuses[ConnectionType.NETWORK] is TransportStatus.PermissionNeeded
+        val isLanConnecting = connectingDevice?.connection == ConnectionType.NETWORK
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           FilledTonalButton(
             onClick = { onConnectNetwork(networkIp.trim(), networkModel) },
-            enabled = networkIp.isNotBlank(),
-          ) { Text("Connect $networkModel", maxLines = 1, softWrap = false) }
+            enabled = networkIp.isNotBlank() && !isBusyOrConnecting,
+          ) {
+            if (isLanConnecting) {
+              CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+              Spacer(Modifier.width(8.dp))
+              Text("Linking…", maxLines = 1, softWrap = false)
+            } else {
+              Text("Connect $networkModel", maxLines = 1, softWrap = false)
+            }
+          }
           if (lanNeedsPerm) {
             OutlinedButton(onClick = onRequestLocalNetworkPermission) { Text("Grant Local Network", maxLines = 1, softWrap = false) }
           }
@@ -324,9 +394,11 @@ private fun ConnectedDeviceCard(
       if (session.slots.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           session.slots.forEach { slot ->
+            val selected = session.activeSlot == slot.id
             FilterChip(
-              selected = session.activeSlot == slot.id,
+              selected = selected,
               onClick = { onSelectSlot(slot.id) },
+              border = filterChipEdge(selected),
               label = { Text(slot.name) },
             )
           }
@@ -359,77 +431,12 @@ private fun ConnectedDeviceCard(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HardwareControlsCard(
-  session: ConnectedDeviceSession,
-  onUpdateExtra: (ExtraChange) -> Unit,
-) {
-  val scheme = MaterialTheme.colorScheme
-  val support = session.extrasSupport
-  val state = session.extras
-  Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text("DAC Hardware Controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-      if (state.batteryPct != null) {
-        Text("Battery: ${state.batteryPct}%", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
-      }
-      if (support.eqEnabled) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Text("Hardware EQ Enabled", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.eqEnabled ?: true, onCheckedChange = { onUpdateExtra(ExtraChange.EqEnabled(it)) })
-        }
-      }
-      if (support.gainMode) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Text("High Gain Mode", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.gainMode ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.GainMode(it)) })
-        }
-      }
-      if (support.denoise) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Text("Microphone Denoise", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.denoise ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.Denoise(it)) })
-        }
-      }
-      if (support.dacFilters.isNotEmpty()) {
-        Text("DAC Reconstruction Filter", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          support.dacFilters.forEachIndexed { idx, name ->
-            FilterChip(selected = state.dacFilter == idx, onClick = { onUpdateExtra(ExtraChange.DacFilter(idx)) }, label = { Text(name) })
-          }
-        }
-      }
-      if (support.dacModes.isNotEmpty()) {
-        Text("Amp / DAC Mode", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          support.dacModes.forEach { m ->
-            FilterChip(selected = state.dacMode == m.id, onClick = { onUpdateExtra(ExtraChange.DacMode(m.id)) }, label = { Text(m.name) })
-          }
-        }
-      }
-      if (support.balance) {
-        LabeledSlider(
-          label = "Channel Balance",
-          valueText = "${state.balance ?: 0}",
-          value = (state.balance ?: 0).toFloat(),
-          range = -20f..20f,
-          onChange = { onUpdateExtra(ExtraChange.Balance(it.toInt())) },
-        )
-      }
-      if (support.micGain) {
-        val r = support.micGainRange
-        LabeledSlider(
-          label = "Mic Gain",
-          valueText = "${roundTo(state.micGain ?: 0.0, 1)} dB",
-          value = (state.micGain ?: 0.0).toFloat(),
-          range = r.start.toFloat()..r.endInclusive.toFloat(),
-          onChange = { onUpdateExtra(ExtraChange.MicGain(roundTo(it.toDouble(), 1))) },
-        )
-      }
-    }
+private fun ConnectionType.icon(): ImageVector =
+  when (this) {
+    ConnectionType.BLUETOOTH_SPP, ConnectionType.BLUETOOTH_BLE -> OpenEqIcons.Bluetooth
+    ConnectionType.NETWORK -> OpenEqIcons.Lan
+    ConnectionType.USB_HID, ConnectionType.USB_SERIAL -> OpenEqIcons.Usb
   }
-}
 
 @Preview(name = "Devices Light", widthDp = 412, heightDp = 840)
 @Composable

@@ -7,6 +7,7 @@ import io.github.raghavsatyadev.openeq.device.transport.DeviceLinkException
 import io.github.raghavsatyadev.openeq.device.transport.NoReplyException
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.FilterType
+import io.github.raghavsatyadev.openeq.dsp.roundTo
 import kotlinx.coroutines.delay
 
 /** FiiO and Jcally/Snowsky DACs over USB HID. */
@@ -80,8 +81,11 @@ class FiioHidHandler(
     else compensation.qOut(band.q, band.gain, band.type, band.freq)
 
   private fun realQ(band: EqBand): Double =
-    if (compensation.fixesShelf(band.type)) compensation.shelfIn(band.q, band.gain)
-    else compensation.qIn(band.q, band.gain, band.type, band.freq)
+    roundTo(
+      if (compensation.fixesShelf(band.type)) compensation.shelfIn(band.q, band.gain)
+      else compensation.qIn(band.q, band.gain, band.type, band.freq),
+      2,
+    )
 
   private suspend fun <T : Any> ask(
     command: Int,

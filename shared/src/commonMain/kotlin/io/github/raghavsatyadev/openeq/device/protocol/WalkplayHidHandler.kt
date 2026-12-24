@@ -170,9 +170,9 @@ class WalkplayHidHandler(
     val freq = raw.freq.toDouble()
     return EqBand(
       type = raw.type,
-      freq = compensation.freqIn(freq),
+      freq = roundTo(compensation.freqIn(freq), 0),
       gain = gain,
-      q = compensation.qIn(roundTo(raw.q, 2), gain, raw.type, freq),
+      q = roundTo(compensation.qIn(roundTo(raw.q, 2), gain, raw.type, freq), 2),
     )
   }
 

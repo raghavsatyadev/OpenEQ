@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.formatCompact
+import io.github.raghavsatyadev.openeq.dsp.formatFreqHz
 import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.ui.EqLoadReview
 import io.github.raghavsatyadev.openeq.ui.EqSnapshot
@@ -84,14 +85,18 @@ private fun ChangeRow(label: String, before: Double, after: Double) =
 @Composable
 private fun BandRow(band: EqBand) {
   val gain = if (band.type.usesGain) "${formatSigned(band.gain)} dB · " else ""
-  LabelledRow("${formatCompact(band.freq)} Hz ${band.type.label.lowercase()}", "${gain}Q ${formatCompact(band.q)}")
+  LabelledRow("${formatFreqHz(band.freq)} Hz ${band.type.label.lowercase()}", "${gain}Q ${formatCompact(band.q)}")
 }
 
 @Composable
 private fun LabelledRow(label: String, value: String) =
   Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    Text(
+      value,
+      style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+      fontWeight = FontWeight.SemiBold,
+    )
   }
 
 @Preview(name = "EQ Review Beginner Light", widthDp = 412, heightDp = 700)

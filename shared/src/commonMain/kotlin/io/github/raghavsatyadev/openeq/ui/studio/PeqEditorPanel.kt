@@ -27,9 +27,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.dsp.AutoEqConfig
 import io.github.raghavsatyadev.openeq.dsp.EasyEqState
 import io.github.raghavsatyadev.openeq.dsp.EqBand
@@ -37,11 +39,13 @@ import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
 import io.github.raghavsatyadev.openeq.dsp.StarterLibrary
 import io.github.raghavsatyadev.openeq.dsp.TargetAdjustment
-import io.github.raghavsatyadev.openeq.dsp.formatCompact
+import io.github.raghavsatyadev.openeq.dsp.formatFreqCompact
+import io.github.raghavsatyadev.openeq.dsp.formatFreqHz
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
 import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import kotlin.math.ln
@@ -86,11 +90,13 @@ fun PeqEditorPanel(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       bands.forEachIndexed { idx, b ->
-        val freqLabel = if (b.freq >= 1000) "${formatCompact(b.freq / 1000.0, 4)}k" else formatCompact(b.freq)
+        val selected = idx == activeIdx
+        val freqLabel = formatFreqCompact(b.freq)
         val gainLabel = formatSigned(b.gain)
         FilterChip(
-          selected = idx == activeIdx,
+          selected = selected,
           onClick = { onSelectBand(idx) },
+          border = filterChipEdge(selected),
           label = {
             Text(
               text = "${idx + 1} · $freqLabel · $gainLabel",
@@ -135,9 +141,11 @@ fun PeqEditorPanel(
 
           FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             EDITABLE_TYPES.filter { it in allowedTypes || it == band.type }.forEach { type ->
+              val selected = band.type == type
               FilterChip(
-                selected = band.type == type,
+                selected = selected,
                 onClick = { onUpdateBand(activeIdx) { it.copy(type = type) } },
+                border = filterChipEdge(selected),
                 label = { Text(type.code) },
               )
             }
@@ -145,12 +153,22 @@ fun PeqEditorPanel(
 
           LabeledSlider(
             label = "Frequency",
-            valueText = "${formatCompact(band.freq)} Hz",
+            valueText = "${formatFreqHz(band.freq)} Hz",
             value = freqToUnit(band.freq),
             range = 0f..1f,
             onChange = { u -> onUpdateBand(activeIdx) { it.copy(freq = roundTo(unitToFreq(u), 0)) } },
-            onStepDown = { onUpdateBand(activeIdx) { it.copy(freq = roundTo((it.freq - freqStep(it.freq)).coerceIn(20.0, 20_000.0), STEP_DIGITS)) } },
-            onStepUp = { onUpdateBand(activeIdx) { it.copy(freq = roundTo((it.freq + freqStep(it.freq)).coerceIn(20.0, 20_000.0), STEP_DIGITS)) } },
+            onStepDown = {
+              onUpdateBand(activeIdx) {
+                val base = roundTo(it.freq, 0)
+                it.copy(freq = roundTo((base - freqStep(base)).coerceIn(20.0, 20_000.0), 0))
+              }
+            },
+            onStepUp = {
+              onUpdateBand(activeIdx) {
+                val base = roundTo(it.freq, 0)
+                it.copy(freq = roundTo((base + freqStep(base)).coerceIn(20.0, 20_000.0), 0))
+              }
+            },
           )
 
           if (band.type.usesGain) {
@@ -326,11 +344,32 @@ fun AutoEqPanel(
         onChange = { onTargetAdjustment(targetAdjustment.copy(earGainDb = roundTo(it.toDouble(), 1))) },
       )
       if (!summary.isNullOrBlank()) {
-        Text(
-          text = summary,
-          style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-          color = scheme.primary,
-        )
+        val dark = scheme.background.luminance() < 0.5f
+        val okFg = OpenEqAccents.linkedColor(dark)
+        Surface(
+          modifier = Modifier.fillMaxWidth(),
+          shape = RoundedCornerShape(14.dp),
+          color = OpenEqAccents.linkedContainer(dark),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = OpenEqIcons.CheckCircle,
+              contentDescription = null,
+              tint = okFg,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = summary,
+              style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+              fontWeight = FontWeight.SemiBold,
+              color = okFg,
+            )
+          }
+        }
       }
       Button(onClick = onRunAutoEq, enabled = !running, modifier = Modifier.fillMaxWidth()) {
         Icon(OpenEqIcons.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -435,7 +474,7 @@ private fun AutoEqDarkPreview() =
       targetAdjustment = TargetAdjustment(),
       config = AutoEqConfig(),
       running = false,
-      summary = "Error reduced 3.84 dB → 0.42 dB (8 bands)",
+      summary = "Matched target within 0.11 dB (was 2.09 dB off · 8 bands)",
       onTargetAdjustment = {},
       onConfigChange = {},
       onRunAutoEq = {},

@@ -9,6 +9,14 @@ plugins {
 
 kotlin { jvmToolchain(21) }
 
+// One APK per ABI; bundle tasks turn splits off (Play splits the .aab itself).
+val enableAbiSplits =
+  providers
+    .gradleProperty("enableAbiSplits")
+    .map { it.toBoolean() }
+    .orElse(gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) })
+    .get()
+
 android {
   namespace = libs.versions.nameSpace.get()
   compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
@@ -20,6 +28,17 @@ android {
     versionCode = libs.versions.versionCode.get().toInt()
     versionName = libs.versions.versionName.get()
   }
+  splits {
+    abi {
+      isEnable = enableAbiSplits
+      reset()
+      if (enableAbiSplits) {
+        include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        isUniversalApk = false
+      }
+    }
+  }
+
   flavorDimensions += "isPlayStoreVersion"
   productFlavors {
     // Prod is the clean Google Play build without the self-updater; Git ships on GitHub Releases.

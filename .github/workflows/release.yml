@@ -38,7 +38,10 @@ jobs:
           set -euo pipefail
           app="${GITHUB_REF_NAME#v}"
           mkdir out
-          cp "$(ls artifacts/apk/*.apk | head -1)" "out/OpenEQ-v$app.apk"
+          for f in $(find artifacts/apk -name "*.apk" | sort); do
+            abi=$(basename "$f" | grep -oE 'arm64-v8a|armeabi-v7a|x86_64|x86' | head -1 || true)
+            cp "$f" "out/OpenEQ-v$app${abi:+-$abi}.apk"
+          done
           cp "$(ls artifacts/msi/*.msi | head -1)" "out/OpenEQ-v$app.msi"
           cp "$(ls artifacts/exe/*.exe | head -1)" "out/OpenEQ-v$app.exe"
           cp "$(ls artifacts/deb/*.deb | head -1)" "out/OpenEQ-v$app-amd64.deb"

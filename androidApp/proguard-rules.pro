@@ -14,3 +14,10 @@
 -keep class com.google.mlkit.**.*Registrar { <init>(); }
 -keep class com.google.mlkit.genai.** { *; }
 -dontwarn com.google.mlkit.genai.**
+
+-renamesourcefileattribute SourceFile
+
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}

@@ -60,7 +60,6 @@ kotlin {
       api(appkit.bundles.appkit.diagnostics)
       // api: the Android shell binds the GitHub updater (Dev/Git) or the no-op (Prod).
       api(appkit.bundles.appkit.updater.play.clean)
-      api(appkit.appkit.sample.mode)
       api(appkit.appkit.onboarding)
     }
     androidMain.dependencies {

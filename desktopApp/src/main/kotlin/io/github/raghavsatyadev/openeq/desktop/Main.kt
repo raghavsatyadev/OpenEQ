@@ -51,7 +51,7 @@ fun main() {
   val dataDir = File(System.getProperty("user.home"), if (dev) ".openeq-dev" else ".openeq")
   val shows = MutableStateFlow(0)
   if (!SingleInstance(File(dataDir, "instance")).acquire(onShow = { shows.value++ })) exitProcess(0)
-  val version = System.getProperty("jpackage.app-version") ?: "0.1.0-dev"
+  val version = appVersion()
   DiagnosticsManager.initialize(
     DiagnosticsConfig("OpenEQ", version, "raghavsatyadev/OpenEQ"),
     DesktopDiagnosticsPlatform(name),
@@ -119,6 +119,12 @@ fun main() {
   runBlocking { withTimeoutOrNull(EXIT_WAIT_MS) { services.shutdown() } }
   exitProcess(0)
 }
+
+private fun appVersion(): String =
+  Thread.currentThread().contextClassLoader.getResourceAsStream("openeq-version.txt")?.bufferedReader()?.use {
+    it.readText().trim()
+  }?.takeIf { it.isNotEmpty() }
+    ?: error("Missing openeq-version.txt build resource")
 
 private fun appIcon(): Painter? =
   Thread.currentThread().contextClassLoader.getResourceAsStream("app_icon.png")?.use { stream ->

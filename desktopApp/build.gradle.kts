@@ -89,6 +89,24 @@ val composeRulesWithoutMetadata by tasks.registering {
   }
 }
 
+/**
+ * Embeds the single app version (`versionName`) so Gradle `run` and packaged builds report the same
+ * version as Android, while the MSI keeps its separate `desktopPackageVersion` (>= 1.1.1).
+ */
+val generateAppVersion by tasks.registering {
+  val version = libs.versions.versionName
+  val outDir = layout.buildDirectory.dir("generated/version/main/resources")
+  inputs.property("version", version)
+  outputs.dir(outDir)
+  doLast {
+    val dir = outDir.get().asFile
+    dir.mkdirs()
+    dir.resolve("openeq-version.txt").writeText(version.get())
+  }
+}
+
+sourceSets.main { resources.srcDir(generateAppVersion) }
+
 // After the Compose plugin, which sets its own rules file in afterEvaluate.
 afterEvaluate {
   tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractProguardTask>().configureEach {

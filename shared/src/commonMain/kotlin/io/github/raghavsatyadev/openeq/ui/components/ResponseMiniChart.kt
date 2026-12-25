@@ -27,12 +27,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Fixed scale, so two charts can be compared by eye. */
 private const val RANGE_DB = 12.0
@@ -53,8 +56,18 @@ fun ResponseMiniChart(
   chartHeight: Dp = 56.dp,
   lineColor: Color = MaterialTheme.colorScheme.primary,
   labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  morphGeneration: Long = 0L,
+  animateMorph: Boolean = false,
 ) {
   val response = remember(bands) { toneResponse(bands) }
+  val morphed =
+    if (animateMorph) {
+      rememberMorphedCurve(response, bands, morphGeneration)
+    } else {
+      null
+    }
+  val displayLevels = morphed?.levels ?: response
+  val morphProgress = morphed?.morphProgress ?: 1f
   val previous = remember(previousBands) { previousBands?.let(::toneResponse) }
   val description =
     remember(response) {
@@ -76,7 +89,7 @@ fun ResponseMiniChart(
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
         drawPath(pathOf(it), labelColor, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
       }
-      val line = pathOf(response)
+      val line = pathOf(displayLevels)
       val fill =
         Path().apply {
           addPath(line)
@@ -85,6 +98,10 @@ fun ResponseMiniChart(
           close()
         }
       drawPath(fill, lineColor.copy(alpha = 0.18f))
+      if (morphProgress < 0.99f) {
+        val glow = sin(morphProgress.coerceIn(0f, 1f) * PI).toFloat()
+        drawPath(line, lineColor.copy(alpha = 0.24f * glow), style = Stroke(5.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+      }
       drawPath(line, lineColor, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -101,6 +118,7 @@ fun CurrentSoundCard(
   name: String,
   bands: List<EqBand>,
   modifier: Modifier = Modifier,
+  morphGeneration: Long = 0L,
 ) {
   Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,7 +128,13 @@ fun CurrentSoundCard(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      ResponseMiniChart(bands, chartHeight = 140.dp)
+      ResponseMiniChart(
+        bands = bands,
+        modifier = Modifier.flyTarget(OpenEqFlyKeys.BigGraph, pulseScale = 0.015f),
+        chartHeight = 140.dp,
+        morphGeneration = morphGeneration,
+        animateMorph = true,
+      )
     }
   }
 }

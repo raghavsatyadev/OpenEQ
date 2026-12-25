@@ -46,10 +46,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
@@ -63,9 +63,11 @@ import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
+import kotlin.math.sin
 
 private const val MIN_HZ = 20.0
 private const val MAX_HZ = 20_000.0
@@ -98,6 +100,7 @@ fun FrequencyGraphCard(
   liveSweepHz: Double?,
   darkTheme: Boolean,
   compact: Boolean = false,
+  morphGeneration: Long = 0L,
   onSelectBand: (Int?) -> Unit,
   onDragBand: (index: Int, freqHz: Double, gainDb: Double) -> Unit,
   onToggleOverlay: (measured: Boolean?, target: Boolean?, eq: Boolean?, delta: Boolean?, lr: Boolean?) -> Unit,
@@ -126,10 +129,18 @@ fun FrequencyGraphCard(
     }
   val eqDeltaLevels =
     remember(bands, gridFreqs) { BiquadMath.response(bands, gridFreqs, preamp = 0.0) }
+  var draggingIndex by remember { mutableStateOf<Int?>(null) }
+  val morphed =
+    rememberMorphedCurve(
+      targetLevels = eqDeltaLevels,
+      targetBands = bands,
+      morphGeneration = morphGeneration,
+      immediate = draggingIndex != null,
+    )
   val eqResultLevels =
-    remember(measuredLevels, eqDeltaLevels, showMeasured) {
+    remember(measuredLevels, morphed.levels, showMeasured) {
       DoubleArray(gridFreqs.size) { i ->
-        if (showMeasured) measuredLevels[i] + eqDeltaLevels[i] else eqDeltaLevels[i]
+        if (showMeasured) measuredLevels[i] + morphed.levels[i] else morphed.levels[i]
       }
     }
 
@@ -138,7 +149,6 @@ fun FrequencyGraphCard(
   val latestMaxGain by rememberUpdatedState(maxGain)
   val latestOnDrag by rememberUpdatedState(onDragBand)
   val latestOnSelect by rememberUpdatedState(onSelectBand)
-  var draggingIndex by remember { mutableStateOf<Int?>(null) }
 
   val padL = 34.dp
   val padR = 10.dp
@@ -171,8 +181,6 @@ fun FrequencyGraphCard(
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.SemiBold,
           color = scheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
         )
         val normLabel =
           if (normalization.mode == io.github.raghavsatyadev.openeq.dsp.NormalizeMode.Midrange) "Midrange"
@@ -181,8 +189,6 @@ fun FrequencyGraphCard(
           text = "vs ${target.name} · Norm $normLabel · Preamp ${formatSigned(preampDb)} dB",
           style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
           color = scheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
         )
       }
       Row(
@@ -206,6 +212,7 @@ fun FrequencyGraphCard(
           Modifier
             .fillMaxWidth()
             .padding(horizontal = pad)
+            .flyTarget(OpenEqFlyKeys.BigGraph, pulseScale = 0.015f)
             .height(if (compact) 156.dp else 240.dp)
             .background(scheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
             .padding(4.dp)
@@ -339,8 +346,12 @@ fun FrequencyGraphCard(
             drawCurvePath(gridFreqs, measuredLevels, padL, padT, plotW, plotH, measuredColor, 2.dp.toPx())
           }
 
-          // EQ-adjusted result curve (hero Copper stroke)
+          // EQ-adjusted result curve (hero Copper stroke + brief acoustic pulse while morphing)
           if (showEqCurve) {
+            if (morphed.morphProgress < 0.99f) {
+              val glow = sin(morphed.morphProgress.coerceIn(0f, 1f) * PI).toFloat()
+              drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqColor.copy(alpha = 0.24f * glow), 6.dp.toPx())
+            }
             drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqColor, 2.8.dp.toPx())
           }
 
@@ -350,25 +361,23 @@ fun FrequencyGraphCard(
             drawLine(scheme.tertiary, Offset(cx, padT), Offset(cx, padT + plotH), strokeWidth = 2.dp.toPx())
           }
 
-          // Interactive PEQ filter nodes
-          bands.forEachIndexed { idx, band ->
-            val bx = padL + freqToX(band.freq, plotW)
-            val by = padT + dbToY(if (band.type.usesGain) band.gain else 0.0, plotH)
-            val isSelected = idx == selectedBandIndex
-            val nodeColor = if (!band.enabled) scheme.outline else if (isSelected) eqColor else scheme.primary
-            if (isSelected) {
-              drawCircle(nodeColor.copy(alpha = 0.22f), radius = 15.dp.toPx(), center = Offset(bx, by))
-            }
-            drawCircle(scheme.surfaceContainerLowest, radius = if (isSelected) 9.dp.toPx() else 7.dp.toPx(), center = Offset(bx, by))
+          // Interactive PEQ filter nodes (glide smoothly along with the morphed curve)
+          morphed.bandPositions.forEach { node ->
+            val bx = padL + freqToX(node.freq, plotW)
+            val by = padT + dbToY(node.gain, plotH)
+            val isSelected = node.index == selectedBandIndex
+            val a = node.alpha.coerceIn(0f, 1f)
+            val baseColor = if (!node.enabled) scheme.outline else if (isSelected) eqColor else scheme.primary
+            val nodeColor = baseColor.copy(alpha = a)
+            if (isSelected) drawCircle(baseColor.copy(alpha = 0.22f * a), radius = 15.dp.toPx(), center = Offset(bx, by))
+            drawCircle(scheme.surfaceContainerLowest.copy(alpha = a), radius = if (isSelected) 9.dp.toPx() else 7.dp.toPx(), center = Offset(bx, by))
             drawCircle(
               color = nodeColor,
               radius = if (isSelected) 8.dp.toPx() else 6.dp.toPx(),
               center = Offset(bx, by),
-              style = if (band.enabled) Stroke(width = 2.5.dp.toPx()) else Stroke(width = 1.5.dp.toPx()),
+              style = Stroke(width = if (node.enabled) 2.5.dp.toPx() else 1.5.dp.toPx()),
             )
-            if (isSelected) {
-              drawCircle(nodeColor, radius = 3.5.dp.toPx(), center = Offset(bx, by))
-            }
+            if (isSelected) drawCircle(nodeColor, radius = 3.5.dp.toPx(), center = Offset(bx, by))
           }
         }
       }
@@ -421,27 +430,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCurvePath(
   )
 }
 
-private fun freqToX(freq: Double, width: Float): Float {
-  val f = freq.coerceIn(MIN_HZ, MAX_HZ)
-  val ratio = (ln(f / MIN_HZ) / ln(MAX_HZ / MIN_HZ)).toFloat()
-  return ratio * width
-}
+private fun freqToX(freq: Double, width: Float): Float =
+  ((ln(freq.coerceIn(MIN_HZ, MAX_HZ) / MIN_HZ) / ln(MAX_HZ / MIN_HZ)).toFloat()) * width
 
-private fun xToFreq(x: Float, width: Float): Double {
-  val ratio = (x / width).coerceIn(0f, 1f).toDouble()
-  return MIN_HZ * (MAX_HZ / MIN_HZ).pow(ratio)
-}
+private fun xToFreq(x: Float, width: Float): Double =
+  MIN_HZ * (MAX_HZ / MIN_HZ).pow((x / width).coerceIn(0f, 1f).toDouble())
 
-private fun dbToY(db: Double, height: Float): Float {
-  val clamped = db.coerceIn(MIN_DB, MAX_DB)
-  val ratio = ((MAX_DB - clamped) / (MAX_DB - MIN_DB)).toFloat()
-  return ratio * height
-}
+private fun dbToY(db: Double, height: Float): Float =
+  (((MAX_DB - db.coerceIn(MIN_DB, MAX_DB)) / (MAX_DB - MIN_DB)).toFloat()) * height
 
-private fun yToDb(y: Float, height: Float, minGain: Double, maxGain: Double): Double {
-  val ratio = (y / height).coerceIn(0f, 1f).toDouble()
-  return (MAX_DB - ratio * (MAX_DB - MIN_DB)).coerceIn(minGain, maxGain)
-}
+private fun yToDb(y: Float, height: Float, minGain: Double, maxGain: Double): Double =
+  (MAX_DB - (y / height).coerceIn(0f, 1f).toDouble() * (MAX_DB - MIN_DB)).coerceIn(minGain, maxGain)
 
 @Preview(name = "Graph Light", widthDp = 412, heightDp = 340)
 @Composable

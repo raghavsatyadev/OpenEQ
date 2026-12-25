@@ -124,5 +124,6 @@ data class OpenEqShellActions(
   val onSelectSlot: (Int) -> Unit = {},
   val onUpdateExtra: (ExtraChange) -> Unit = {},
   val onClearSnackbar: () -> Unit = {},
+  val onClearSavedPresetEvent: () -> Unit = {},
   val onSaveExportFile: (String, String) -> Unit = { _, _ -> },
 )

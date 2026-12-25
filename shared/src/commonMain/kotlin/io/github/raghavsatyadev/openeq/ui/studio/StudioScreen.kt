@@ -80,6 +80,7 @@ fun StudioScreen(
   modifier: Modifier = Modifier,
   onOpenImport: () -> Unit = {},
   onChangeIem: () -> Unit = {},
+  onSaveTastePreset: () -> Unit = onSaveProfile,
 ) {
   val dark = state.theme.isDark
   val session = state.connectedSession
@@ -94,7 +95,7 @@ fun StudioScreen(
   val sections = state.level.sections
 
   val graphHero: @Composable (Boolean) -> Unit = { compact ->
-    if (beginner) CurrentSoundCard(state.profileName, state.bands)
+    if (beginner) CurrentSoundCard(state.profileName, state.bands, morphGeneration = state.curveMorphGeneration)
     else FrequencyGraphCard(
       iem = state.selectedIem,
       target = state.selectedTarget,
@@ -113,6 +114,7 @@ fun StudioScreen(
       liveSweepHz = state.audioState.freq,
       darkTheme = dark,
       compact = compact,
+      morphGeneration = state.curveMorphGeneration,
       onSelectBand = onSelectBand,
       onDragBand = onDragBand,
       onToggleOverlay = onToggleOverlay,
@@ -217,7 +219,7 @@ fun StudioScreen(
             onPromptChange = onTastePrompt,
             onGenerate = onGenerateTaste,
             onSelectPreset = onSelectTastePreset,
-            onSavePreset = onSaveProfile,
+            onSavePreset = onSaveTastePreset,
             onPushPreset = onPushToDevice,
             onOpenAiSettings = onOpenAiSettings,
           )

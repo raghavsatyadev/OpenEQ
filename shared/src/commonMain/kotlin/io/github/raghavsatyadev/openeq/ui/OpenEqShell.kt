@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,13 +19,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +50,9 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
+import io.github.raghavsatyadev.appkit.motion.FlyToTargetHost
+import io.github.raghavsatyadev.appkit.motion.flyTarget
+import io.github.raghavsatyadev.appkit.motion.rememberFlyToTargetState
 import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
@@ -62,6 +62,9 @@ import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.NormalizeMode
 import io.github.raghavsatyadev.openeq.ui.components.DangerousPushDialog
 import io.github.raghavsatyadev.openeq.ui.components.DeviceLinkPill
+import io.github.raghavsatyadev.openeq.ui.components.OpenEqFlyKeys
+import io.github.raghavsatyadev.openeq.ui.components.SaveProfileNameDialog
+import io.github.raghavsatyadev.openeq.ui.components.SavedPresetCurveChip
 import io.github.raghavsatyadev.openeq.ui.devices.DevicesScreen
 import io.github.raghavsatyadev.openeq.ui.library.EqReviewDialog
 import io.github.raghavsatyadev.openeq.ui.library.ExportProfileDialog
@@ -83,7 +86,17 @@ fun OpenEqShell(
   showDiagnosticsSection: Boolean = true,
 ) {
   val backStack = rememberNavBackStack(OpenEqNavConfig, StudioRoute)
+  val flyState = rememberFlyToTargetState()
   var saveNameDialogOpen by remember { mutableStateOf(false) }
+  var pendingSaveSourceKey by remember { mutableStateOf(OpenEqFlyKeys.SaveAction) }
+  var pendingSaveOrigin by remember { mutableStateOf<Offset?>(null) }
+  val openSaveDialog: (String) -> Unit = remember(flyState) {
+    { sourceKey ->
+      pendingSaveSourceKey = sourceKey
+      pendingSaveOrigin = flyState.sourceBounds(sourceKey)?.center
+      saveNameDialogOpen = true
+    }
+  }
 
   val navigateTo: (MainDestination) -> Unit = remember(backStack, actions) {
     { dest ->
@@ -116,6 +129,21 @@ fun OpenEqShell(
     val msg = state.snackbar ?: return@LaunchedEffect
     snackbarHostState.showSnackbar(msg)
     latestActions.onClearSnackbar()
+  }
+
+  // Launch preset curve-chip flight ONLY after encrypted DB save succeeds.
+  LaunchedEffect(state.lastSavedPresetEvent?.id) {
+    val event = state.lastSavedPresetEvent ?: return@LaunchedEffect
+    val origin =
+      flyState.sourceBounds(pendingSaveSourceKey)?.center
+        ?: pendingSaveOrigin
+        ?: flyState.sourceBounds(OpenEqFlyKeys.SaveAction)?.center
+    if (origin != null) {
+      flyState.launchFrom(origin, OpenEqFlyKeys.LibraryTab, maxDurationMillis = 480) {
+        SavedPresetCurveChip(name = event.name, bands = event.bands)
+      }
+    }
+    latestActions.onClearSavedPresetEvent()
   }
 
   val cycleNorm: () -> Unit = remember {
@@ -168,7 +196,8 @@ fun OpenEqShell(
             onDemoEqEnabled = latestActions.onDemoEqEnabled,
             onDemoVolume = latestActions.onDemoVolume,
             onStopDemo = latestActions.onStopDemo,
-            onSaveProfile = { saveNameDialogOpen = true },
+            onSaveProfile = { openSaveDialog(OpenEqFlyKeys.SaveAction) },
+            onSaveTastePreset = { openSaveDialog(OpenEqFlyKeys.TasteSaveAction) },
             onOpenExport = latestActions.onOpenExport,
             onPushToDevice = latestActions.onPush,
             onOpenImport = { latestActions.onSetImportDialog(true) },
@@ -208,7 +237,7 @@ fun OpenEqShell(
             storageState = latestState.storageState,
             selectedIem = latestState.selectedIem,
             selectedTarget = latestState.selectedTarget,
-            onSaveCurrent = { saveNameDialogOpen = true },
+            onSaveCurrent = { openSaveDialog(OpenEqFlyKeys.SaveAction) },
             onOpenImport = { latestActions.onSetImportDialog(true) },
             onOpenExport = latestActions.onOpenExport,
             onRetryStorage = latestActions.onRetryStorage,
@@ -260,37 +289,39 @@ fun OpenEqShell(
       }
     } else {
       val currentDest = backStack.lastOrNull().toDestination()
-      MainChrome(currentDest, state, snackbarHostState, actions.onThemeChange, navigateTo) {
-        SharedTransitionLayout {
-          CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-            val onBack: () -> Unit = {
-              if (backStack.size > 1) {
-                backStack.removeAt(backStack.lastIndex)
-                actions.onSelectDestination(backStack.lastOrNull().toDestination())
+      FlyToTargetHost(modifier = Modifier.fillMaxSize(), state = flyState) {
+        MainChrome(currentDest, state, snackbarHostState, actions.onThemeChange, navigateTo) {
+          SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+              val onBack: () -> Unit = {
+                if (backStack.size > 1) {
+                  backStack.removeAt(backStack.lastIndex)
+                  actions.onSelectDestination(backStack.lastOrNull().toDestination())
+                }
               }
+              val entries =
+                rememberDecoratedNavEntries(
+                  backStack = backStack,
+                  entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+                  entryProvider = provider,
+                )
+              val sceneState =
+                rememberSceneState(
+                  entries = entries,
+                  sceneStrategies = listOf(SinglePaneSceneStrategy()),
+                  sharedTransitionScope = this,
+                  onBack = onBack,
+                )
+              val backEventState = rememberNavigationEventState(sceneState)
+              NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+              NavDisplay(
+                sceneState = sceneState,
+                navigationEventState = backEventState,
+                transitionSpec = pushSpec,
+                popTransitionSpec = popSpec,
+                predictivePopTransitionSpec = predictivePopSpec,
+              )
             }
-            val entries =
-              rememberDecoratedNavEntries(
-                backStack = backStack,
-                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                entryProvider = provider,
-              )
-            val sceneState =
-              rememberSceneState(
-                entries = entries,
-                sceneStrategies = listOf(SinglePaneSceneStrategy()),
-                sharedTransitionScope = this,
-                onBack = onBack,
-              )
-            val backEventState = rememberNavigationEventState(sceneState)
-            NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
-            NavDisplay(
-              sceneState = sceneState,
-              navigationEventState = backEventState,
-              transitionSpec = pushSpec,
-              popTransitionSpec = popSpec,
-              predictivePopTransitionSpec = predictivePopSpec,
-            )
           }
         }
       }
@@ -355,28 +386,10 @@ fun OpenEqShell(
   }
 
   if (saveNameDialogOpen) {
-    var draftName by remember(state.profileName) { mutableStateOf(state.profileName) }
-    AlertDialog(
-      onDismissRequest = { saveNameDialogOpen = false },
-      title = { Text("Save EQ Profile") },
-      text = {
-        OutlinedTextField(
-          value = draftName,
-          onValueChange = { draftName = it },
-          label = { Text("Profile name") },
-          singleLine = true,
-        )
-      },
-      confirmButton = {
-        Button(
-          onClick = {
-            actions.onSaveProfile(draftName)
-            saveNameDialogOpen = false
-          },
-          enabled = draftName.isNotBlank(),
-        ) { Text("Save") }
-      },
-      dismissButton = { TextButton(onClick = { saveNameDialogOpen = false }) { Text("Cancel") } },
+    SaveProfileNameDialog(
+      initialName = state.profileName,
+      onConfirm = { actions.onSaveProfile(it); saveNameDialogOpen = false },
+      onDismiss = { saveNameDialogOpen = false },
     )
   }
 }
@@ -426,6 +439,7 @@ private fun MainChrome(
           NavigationBar {
             MainDestination.entries.forEach { dest ->
               NavigationBarItem(
+                modifier = if (dest == MainDestination.LIBRARY) Modifier.flyTarget(OpenEqFlyKeys.LibraryTab, pulseScale = 0.08f) else Modifier,
                 selected = active == dest,
                 onClick = { onNavigate(dest) },
                 icon = { Icon(destIcon(dest), contentDescription = dest.label) },
@@ -441,6 +455,7 @@ private fun MainChrome(
           NavigationRail(Modifier.fillMaxHeight()) {
             MainDestination.entries.forEach { dest ->
               NavigationRailItem(
+                modifier = if (dest == MainDestination.LIBRARY) Modifier.flyTarget(OpenEqFlyKeys.LibraryTab, pulseScale = 0.08f) else Modifier,
                 selected = active == dest,
                 onClick = { onNavigate(dest) },
                 icon = { Icon(destIcon(dest), contentDescription = dest.label) },
@@ -465,14 +480,12 @@ private fun destIcon(dest: MainDestination) =
 
 @Preview(name = "OpenEQ Shell Light", widthDp = 412, heightDp = 880)
 @Composable
-private fun OpenEqShellLightPreview() =
-  OpenEqPreview(dark = false) {
-    OpenEqShell(StudioUiState(onboardingComplete = true), PlatformHooks(), OpenEqShellActions(), showDiagnosticsSection = false)
-  }
+private fun OpenEqShellLightPreview() = OpenEqPreview(dark = false) {
+  OpenEqShell(StudioUiState(onboardingComplete = true), PlatformHooks(), OpenEqShellActions(), showDiagnosticsSection = false)
+}
 
 @Preview(name = "OpenEQ Shell Desktop Dark", widthDp = 1280, heightDp = 800)
 @Composable
-private fun OpenEqShellDesktopDarkPreview() =
-  OpenEqPreview(dark = true) {
-    OpenEqShell(StudioUiState(theme = AppThemeMode.DARK, onboardingComplete = true), PlatformHooks(isDesktop = true), OpenEqShellActions(), showDiagnosticsSection = false)
-  }
+private fun OpenEqShellDesktopDarkPreview() = OpenEqPreview(dark = true) {
+  OpenEqShell(StudioUiState(theme = AppThemeMode.DARK, onboardingComplete = true), PlatformHooks(isDesktop = true), OpenEqShellActions(), showDiagnosticsSection = false)
+}

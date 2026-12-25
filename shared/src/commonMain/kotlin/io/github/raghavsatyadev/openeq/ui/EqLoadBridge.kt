@@ -42,7 +42,7 @@ internal class EqLoadBridge(
   /** Brings back the EQ from the last run; an unreadable one is ignored. */
   fun restoreLast() {
     val last = prefs.lastEq?.let { runCatching { json.decodeFromString<EqSnapshot>(it) }.getOrNull() } ?: return
-    state.update { it.applied(last) }
+    state.update { it.applied(last, morph = false) }
   }
 
   /** Saves every EQ change once it settles, so dragging a band doesn't write on each step. */
@@ -86,7 +86,7 @@ internal class EqLoadBridge(
   private fun StudioUiState.snapshot() =
     EqSnapshot(profileName, bands, preampDb, autoPreamp, easyEq, activeTastePresetId)
 
-  private fun StudioUiState.applied(eq: EqSnapshot): StudioUiState {
+  private fun StudioUiState.applied(eq: EqSnapshot, morph: Boolean = true): StudioUiState {
     val next =
       copy(
         profileName = eq.name,
@@ -96,6 +96,7 @@ internal class EqLoadBridge(
         easyEq = eq.easyEq,
         activeTastePresetId = eq.tastePresetId,
         selectedBandIndex = eq.bands.indices.firstOrNull(),
+        curveMorphGeneration = if (morph) curveMorphGeneration + 1 else curveMorphGeneration,
       )
     return next.copy(safety = recomputeSafety(next))
   }

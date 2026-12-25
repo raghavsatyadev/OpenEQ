@@ -64,6 +64,13 @@ data class PendingPushConfirmation(
   val doneMessage: String = "Saved EQ to device",
 )
 
+/** Emitted only after a profile is persisted to the encrypted library database. */
+data class SavedPresetEvent(
+  val id: Long,
+  val name: String,
+  val bands: List<EqBand>,
+)
+
 data class StudioUiState(
   val theme: AppThemeMode = AppThemeMode.LIGHT,
   val onboardingComplete: Boolean = false,
@@ -118,6 +125,9 @@ data class StudioUiState(
   val importDialogOpen: Boolean = false,
   val eqReview: EqLoadReview? = null,
   val snackbar: String? = null,
+  val lastSavedPresetEvent: SavedPresetEvent? = null,
+  /** Incremented on discrete curve switches (AI Taste takes, AutoEQ, load, reset) to trigger graph morphing. */
+  val curveMorphGeneration: Long = 0L,
 ) {
   val currentProfile: EqProfile
     get() = EqProfile(name = profileName, preamp = preampDb, bands = bands)

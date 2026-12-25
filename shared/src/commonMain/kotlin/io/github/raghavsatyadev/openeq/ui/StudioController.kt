@@ -147,6 +147,7 @@ class StudioController(
   fun setDestination(dest: MainDestination) = _state.update { it.copy(activeDestination = dest) }
   fun setStudioSection(section: StudioSection) = _state.update { it.copy(studioSection = section) }
   fun clearSnackbar() = _state.update { it.copy(snackbar = null) }
+  fun clearSavedPresetEvent() = _state.update { it.copy(lastSavedPresetEvent = null) }
   fun openExportModal() = _state.update { it.copy(exportModalProfile = it.currentProfile) }
   fun closeExportModal() = _state.update { it.copy(exportModalProfile = null) }
   fun setImportDialog(open: Boolean) = _state.update { it.copy(importDialogOpen = open) }
@@ -205,7 +206,7 @@ class StudioController(
 
   fun resetEqFlat() {
     mutateBands { defaultStarterBands() }
-    _state.update { it.copy(easyEq = EasyEqState(), activeTastePresetId = null, profileName = "Flat EQ") }
+    _state.update { it.copy(easyEq = EasyEqState(), activeTastePresetId = null, profileName = "Flat EQ", curveMorphGeneration = it.curveMorphGeneration + 1) }
   }
 
   fun setAutoPreamp(enabled: Boolean) {
@@ -285,6 +286,7 @@ class StudioController(
           autoPreamp = true,
           activeTastePresetId = preset.id,
           selectedBandIndex = preset.bands.indices.firstOrNull(),
+          curveMorphGeneration = cur.curveMorphGeneration + 1,
         )
       next.copy(safety = recomputeSafety(next))
     }
@@ -338,6 +340,7 @@ class StudioController(
               autoPreamp = true,
               activeTastePresetId = null,
               selectedBandIndex = result.profile.bands.indices.firstOrNull(),
+              curveMorphGeneration = state.curveMorphGeneration + 1,
             )
           next.copy(safety = recomputeSafety(next))
         }
@@ -389,18 +392,12 @@ class StudioController(
   }
 
   private fun toggleDemo(source: AudioSource) {
-    val playing = _state.value.audioState.playing
-    if (playing != null && playing::class == source::class) services.audio.stop()
-    else {
-      syncAudioEq()
-      services.audio.play(source)
-    }
+    if (_state.value.audioState.playing?.let { it::class == source::class } == true) services.audio.stop()
+    else { syncAudioEq(); services.audio.play(source) }
   }
 
   // Library, import & deep links
-  fun retryOpenStorage() {
-    scope.launch { services.repository.open() }
-  }
+  fun retryOpenStorage() { scope.launch { services.repository.open() } }
 
   fun saveCurrentProfile(customName: String? = null) {
     val cur = _state.value
@@ -410,7 +407,9 @@ class StudioController(
     val source = if (cur.activeTastePresetId != null) ProfileSource.Taste else ProfileSource.Manual
     scope.launch {
       runCatching { services.repository.saveProfile(profileToSave, source, cur.confirmedIem?.displayName, cur.selectedTarget.name) }
-        .onSuccess { toast("Saved \"$finalName\"") }
+        .onSuccess { savedId ->
+          _state.update { it.copy(lastSavedPresetEvent = SavedPresetEvent(savedId, finalName, profileToSave.bands), snackbar = "Saved \"$finalName\"") }
+        }
         .onFailure { toast(it.message ?: "Could not save profile") }
     }
   }
@@ -419,18 +418,14 @@ class StudioController(
   fun toggleFavorite(id: Long, favorite: Boolean) { scope.launch { runCatching { services.repository.setFavorite(id, favorite) } } }
   fun deleteSavedProfile(id: Long) { scope.launch { runCatching { services.repository.deleteProfile(id) } } }
   fun deleteImportedCurve(id: Long) {
-    val deleted = _state.value.libraryCurves.firstOrNull { it.id == id }?.curve
+    val deleted = _state.value.libraryCurves.firstOrNull { it.id == id }?.curve ?: return
     scope.launch {
-      runCatching { services.repository.deleteCurve(id) }
-        .onSuccess {
-          if (deleted != null) {
-            if (!deleted.isTarget && _state.value.selectedIem.displayName == deleted.displayName) {
-              selectIem(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.iems.first())
-            } else if (deleted.isTarget && _state.value.selectedTarget.name == deleted.name) {
-              selectTarget(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.harmanInEar)
-            }
-          }
-        }
+      runCatching { services.repository.deleteCurve(id) }.onSuccess {
+        if (!deleted.isTarget && _state.value.selectedIem.displayName == deleted.displayName)
+          selectIem(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.iems.first())
+        else if (deleted.isTarget && _state.value.selectedTarget.name == deleted.name)
+          selectTarget(io.github.raghavsatyadev.openeq.dsp.StarterLibrary.harmanInEar)
+      }
     }
   }
 

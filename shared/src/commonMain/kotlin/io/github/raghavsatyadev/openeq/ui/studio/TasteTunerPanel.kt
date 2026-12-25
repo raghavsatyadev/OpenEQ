@@ -1,11 +1,18 @@
 package io.github.raghavsatyadev.openeq.ui.studio
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,13 +46,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.motion.LocalFlyToTargetState
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.motion.flySource
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
 import io.github.raghavsatyadev.openeq.dsp.formatPrecise
 import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
+import io.github.raghavsatyadev.openeq.ui.components.OpenEqFlyKeys
 import io.github.raghavsatyadev.openeq.ui.components.ResponseMiniChart
+import io.github.raghavsatyadev.openeq.ui.components.TasteCurveGhostToken
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -164,88 +176,167 @@ fun TasteTunerPanel(
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         presets.forEach { preset ->
-          val active = preset.id == activePresetId
-          Surface(
-            modifier =
-              Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .clickable { onSelectPreset(preset) },
-            shape = RoundedCornerShape(20.dp),
-            color = if (active) scheme.primaryContainer else scheme.surfaceContainerLow,
-            border = if (active) BorderStroke(1.5.dp, scheme.primary) else null,
-          ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+          TasteTakeCard(
+            preset = preset,
+            active = preset.id == activePresetId,
+            isDeviceLinked = isDeviceLinked,
+            isDeviceBusy = isDeviceBusy,
+            onSelect = { onSelectPreset(preset) },
+            onSavePreset = onSavePreset,
+            onPushPreset = onPushPreset,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun TasteTakeCard(
+  preset: TastePreset,
+  active: Boolean,
+  isDeviceLinked: Boolean,
+  isDeviceBusy: Boolean,
+  onSelect: () -> Unit,
+  onSavePreset: () -> Unit,
+  onPushPreset: () -> Unit,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val motionEnabled = animationsEnabled()
+  val flyState = LocalFlyToTargetState.current
+  val sourceKey = OpenEqFlyKeys.tasteTakeCurve(preset.id)
+  val containerColor by
+    animateColorAsState(
+      targetValue = if (active) scheme.primaryContainer else scheme.surfaceContainerLow,
+      animationSpec = AppMotion.effectsOrSnap(motionEnabled),
+      label = "takeContainer",
+    )
+  val borderColor by
+    animateColorAsState(
+      targetValue = if (active) scheme.primary else scheme.outlineVariant.copy(alpha = 0.35f),
+      animationSpec = AppMotion.effectsOrSnap(motionEnabled),
+      label = "takeBorderColor",
+    )
+  val borderWidth by
+    animateDpAsState(
+      targetValue = if (active) 1.75.dp else 0.75.dp,
+      animationSpec = AppMotion.effectsOrSnap(motionEnabled),
+      label = "takeBorderWidth",
+    )
+  val titleColor by
+    animateColorAsState(
+      targetValue = if (active) scheme.onPrimaryContainer else scheme.onSurface,
+      animationSpec = AppMotion.effectsOrSnap(motionEnabled),
+      label = "takeTitleColor",
+    )
+  val subtitleColor by
+    animateColorAsState(
+      targetValue = if (active) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+      animationSpec = AppMotion.effectsOrSnap(motionEnabled),
+      label = "takeSubColor",
+    )
+
+  Surface(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(20.dp))
+        .clickable {
+          if (!active && flyState != null) {
+            val targetBounds = flyState.targetBounds(OpenEqFlyKeys.BigGraph)
+            if (targetBounds != null && targetBounds.bottom > 40f && targetBounds.top >= 0f) {
+              flyState.launch(
+                sourceKey = sourceKey,
+                targetKey = OpenEqFlyKeys.BigGraph,
+                arcHeightFraction = 0.14f,
+                maxDurationMillis = 300,
               ) {
-                Row(
-                  modifier = Modifier.weight(1f),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  if (active) {
-                    Icon(OpenEqIcons.CheckCircle, contentDescription = "Active", tint = scheme.primary, modifier = Modifier.size(18.dp))
-                  }
-                  Text(
-                    text = "${preset.tierLabel} · ${preset.title}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (active) scheme.onPrimaryContainer else scheme.onSurface,
-                  )
-                }
-                Text(
-                  text = "${preset.bands.size} bands · ${formatPrecise(preset.preamp)} dB",
-                  style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                  color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                  maxLines = 1,
-                  softWrap = false,
-                )
+                TasteCurveGhostToken(bands = preset.bands, lineColor = scheme.primary)
               }
-              Text(
-                text = preset.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (active) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
-              )
-              ResponseMiniChart(
-                bands = preset.bands,
-                labelColor = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-              )
-              if (preset.safety.hasWarnings) {
-                Text(
-                  text = "Safety note: ${preset.safety.findings.first().title}",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = scheme.error,
-                )
-              }
-              if (active) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  FilledTonalButton(
-                    onClick = onSavePreset,
-                    modifier = if (isDeviceLinked) Modifier.weight(1f) else Modifier,
-                  ) {
-                    Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text("Save", maxLines = 1, softWrap = false)
-                  }
-                  if (isDeviceLinked) {
-                    Button(
-                      onClick = onPushPreset,
-                      enabled = !isDeviceBusy,
-                      modifier = Modifier.weight(1f),
-                    ) {
-                      Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                      Text("Push to DAC", maxLines = 1, softWrap = false)
-                    }
-                  }
-                }
-              }
+            }
+          }
+          onSelect()
+        },
+    shape = RoundedCornerShape(20.dp),
+    color = containerColor,
+    border = BorderStroke(borderWidth, borderColor),
+  ) {
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          AnimatedVisibility(
+            visible = active,
+            enter = fadeIn(AppMotion.effectsOrSnap(motionEnabled)),
+            exit = fadeOut(AppMotion.effectsOrSnap(motionEnabled)),
+          ) {
+            Icon(OpenEqIcons.CheckCircle, contentDescription = "Active", tint = scheme.primary, modifier = Modifier.size(18.dp))
+          }
+          Text(
+            text = "${preset.tierLabel} · ${preset.title}",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = titleColor,
+          )
+        }
+        Text(
+          text = "${preset.bands.size} bands · ${formatPrecise(preset.preamp)} dB",
+          style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+          color = subtitleColor,
+          maxLines = 1,
+          softWrap = false,
+        )
+      }
+      Text(
+        text = preset.summary,
+        style = MaterialTheme.typography.bodySmall,
+        color = subtitleColor,
+      )
+      ResponseMiniChart(
+        bands = preset.bands,
+        modifier = Modifier.flySource(sourceKey),
+        labelColor = subtitleColor,
+      )
+      if (preset.safety.hasWarnings) {
+        Text(
+          text = "Safety note: ${preset.safety.findings.first().title}",
+          style = MaterialTheme.typography.labelSmall,
+          color = scheme.error,
+        )
+      }
+      AnimatedVisibility(
+        visible = active,
+        enter = fadeIn(AppMotion.effectsOrSnap(motionEnabled)) + expandVertically(AppMotion.spatialOrSnap(motionEnabled)),
+        exit = fadeOut(AppMotion.effectsOrSnap(motionEnabled)) + shrinkVertically(AppMotion.spatialOrSnap(motionEnabled)),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          FilledTonalButton(
+            onClick = onSavePreset,
+            modifier = (if (isDeviceLinked) Modifier.weight(1f) else Modifier).flySource(OpenEqFlyKeys.TasteSaveAction),
+          ) {
+            Icon(OpenEqIcons.Save, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Save", maxLines = 1, softWrap = false)
+          }
+          if (isDeviceLinked) {
+            Button(
+              onClick = onPushPreset,
+              enabled = !isDeviceBusy,
+              modifier = Modifier.weight(1f),
+            ) {
+              Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+              Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+              Text("Push to DAC", maxLines = 1, softWrap = false)
             }
           }
         }

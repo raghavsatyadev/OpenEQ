@@ -119,6 +119,7 @@ fun OpenEqApp(
         onSelectSlot = controller::selectDeviceSlot,
         onUpdateExtra = controller::updateDeviceExtra,
         onClearSnackbar = controller::clearSnackbar,
+        onClearSavedPresetEvent = controller::clearSavedPresetEvent,
         onSaveExportFile = { name, content ->
           scope.launch {
             runCatching { hooks.saveTextFile?.invoke(name, content) ?: false }

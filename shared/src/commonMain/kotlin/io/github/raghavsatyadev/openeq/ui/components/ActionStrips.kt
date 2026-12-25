@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.flySource
 import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 
@@ -223,12 +224,13 @@ fun ProfileActionsRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      val saveMod = Modifier.weight(1f).flySource(OpenEqFlyKeys.SaveAction)
       if (primarySave) {
-        Button(onClick = onSave, modifier = Modifier.weight(1f), contentPadding = pad) {
+        Button(onClick = onSave, modifier = saveMod, contentPadding = pad) {
           ProfileActionLabel(OpenEqIcons.Save, "Save", showIcons)
         }
       } else {
-        FilledTonalButton(onClick = onSave, modifier = Modifier.weight(1f), contentPadding = pad) {
+        FilledTonalButton(onClick = onSave, modifier = saveMod, contentPadding = pad) {
           ProfileActionLabel(OpenEqIcons.Save, "Save", showIcons)
         }
       }

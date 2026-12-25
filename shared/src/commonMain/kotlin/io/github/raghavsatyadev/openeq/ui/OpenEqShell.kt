@@ -391,7 +391,7 @@ private fun MainChrome(
   content: @Composable () -> Unit,
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
-    val isWide = maxWidth >= 840.dp
+    val useRail = maxWidth >= 600.dp
     Scaffold(
       snackbarHost = { SnackbarHost(snackbarHostState) },
       topBar = {
@@ -422,7 +422,7 @@ private fun MainChrome(
         )
       },
       bottomBar = {
-        if (!isWide) {
+        if (!useRail) {
           NavigationBar {
             MainDestination.entries.forEach { dest ->
               NavigationBarItem(
@@ -437,7 +437,7 @@ private fun MainChrome(
       },
     ) { padding ->
       Row(Modifier.fillMaxSize().padding(padding)) {
-        if (isWide) {
+        if (useRail) {
           NavigationRail(Modifier.fillMaxHeight()) {
             MainDestination.entries.forEach { dest ->
               NavigationRailItem(

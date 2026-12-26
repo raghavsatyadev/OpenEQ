@@ -13,7 +13,8 @@ import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
  * - Warm studio parchment light canvas (#FBF8F4) & rich acoustic dusk dark canvas (#191614).
  * - Studio Vermilion / Copper brand seed (#C84B2A light, #FF9E82 dark) for primary CTA & active nodes.
  * - Explicit Cobalt Reference secondary (#2A64C5 / #9CC0FF) for target curves.
- * - Warm Amber tertiary (#A6690B / #F6BA4F) for EQ delta & headroom caution.
+ * - Warm Amber tertiary (#A6690B / #F6BA4F) for headroom caution.
+ * - EQ curve, delta ribbon and page wash gradients live in [OpenEqGradients].
  */
 val OpenEqPalette =
   BrandPalette(
@@ -39,8 +40,9 @@ object OpenEqAccents {
   fun cautionContainer(dark: Boolean): Color = if (dark) Color(0xFF3A2B12) else Color(0xFFFFEED0)
   fun targetCurve(dark: Boolean): Color = if (dark) Color(0xFF8BB8FF) else Color(0xFF245AB8)
   fun measuredCurve(dark: Boolean): Color = if (dark) Color(0xFFCBC1B8) else Color(0xFF6B5F57)
-  fun eqCurve(dark: Boolean): Color = if (dark) Color(0xFFFF9E82) else Color(0xFFC84B2A)
-  fun eqDeltaFill(dark: Boolean): Color = if (dark) Color(0x38F6BA4F) else Color(0x2EC84B2A)
+
+  /** Solid stand-in for the Aurora curve gradient: legend dots and the R channel. */
+  fun eqCurve(dark: Boolean): Color = if (dark) Color(0xFFC48CB0) else Color(0xFFA9568C)
 }
 
 /** Segmented grouped-list corner shapes (24dp outer, 4dp inner, 2dp gap per M3E). */

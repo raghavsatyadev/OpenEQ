@@ -38,6 +38,7 @@ import io.github.raghavsatyadev.openeq.ui.library.CurrentIemRow
 import io.github.raghavsatyadev.openeq.ui.sections
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+import io.github.raghavsatyadev.openeq.ui.theme.openEqAmbientWash
 
 /** Adaptive Studio screen: single column on phones (<840dp), 58%/42% split desk on Desktop/tablets. */
 @Composable
@@ -95,7 +96,7 @@ fun StudioScreen(
   val sections = state.level.sections
 
   val graphHero: @Composable (Boolean) -> Unit = { compact ->
-    if (beginner) CurrentSoundCard(state.profileName, state.bands, morphGeneration = state.curveMorphGeneration)
+    if (beginner) CurrentSoundCard(state.profileName, state.bands, darkTheme = dark, morphGeneration = state.curveMorphGeneration)
     else FrequencyGraphCard(
       iem = state.selectedIem,
       target = state.selectedTarget,
@@ -239,7 +240,7 @@ fun StudioScreen(
     }
   }
 
-  BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+  BoxWithConstraints(modifier = modifier.fillMaxSize().openEqAmbientWash(dark)) {
     val isWide = maxWidth >= 840.dp
     if (isWide) {
       Row(

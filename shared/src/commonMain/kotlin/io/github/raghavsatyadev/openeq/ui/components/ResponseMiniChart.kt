@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -33,6 +35,7 @@ import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqGradients
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import kotlin.math.PI
 import kotlin.math.sin
@@ -58,6 +61,8 @@ fun ResponseMiniChart(
   labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
   morphGeneration: Long = 0L,
   animateMorph: Boolean = false,
+  lineBrush: Brush = SolidColor(lineColor),
+  fillBrush: Brush = SolidColor(lineColor.copy(alpha = 0.18f)),
 ) {
   val response = remember(bands) { toneResponse(bands) }
   val morphed =
@@ -97,12 +102,12 @@ fun ResponseMiniChart(
           lineTo(0f, y(0.0))
           close()
         }
-      drawPath(fill, lineColor.copy(alpha = 0.18f))
+      drawPath(fill, fillBrush)
       if (morphProgress < 0.99f) {
         val glow = sin(morphProgress.coerceIn(0f, 1f) * PI).toFloat()
-        drawPath(line, lineColor.copy(alpha = 0.24f * glow), style = Stroke(5.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(line, lineBrush, alpha = 0.24f * glow, style = Stroke(5.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
       }
-      drawPath(line, lineColor, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+      drawPath(line, lineBrush, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
       listOf("Bass", "Mids", "Treble").forEach {
@@ -117,6 +122,7 @@ fun ResponseMiniChart(
 fun CurrentSoundCard(
   name: String,
   bands: List<EqBand>,
+  darkTheme: Boolean,
   modifier: Modifier = Modifier,
   morphGeneration: Long = 0L,
 ) {
@@ -134,6 +140,8 @@ fun CurrentSoundCard(
         chartHeight = 140.dp,
         morphGeneration = morphGeneration,
         animateMorph = true,
+        lineBrush = OpenEqGradients.eqCurve(darkTheme),
+        fillBrush = OpenEqGradients.eqDeltaFill(darkTheme),
       )
     }
   }
@@ -151,5 +159,5 @@ private fun CurrentSoundDarkPreview() = SoundPreview(dark = true)
 private fun SoundPreview(dark: Boolean) =
   OpenEqPreview(dark = dark) {
     val preset = OfflineTasteEngine.generate("more bass, less details").presets[1]
-    CurrentSoundCard(preset.title, preset.bands)
+    CurrentSoundCard(preset.title, preset.bands, darkTheme = dark)
   }

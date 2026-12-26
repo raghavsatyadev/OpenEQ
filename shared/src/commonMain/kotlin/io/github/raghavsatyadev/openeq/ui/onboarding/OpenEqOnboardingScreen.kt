@@ -1,10 +1,15 @@
 package io.github.raghavsatyadev.openeq.ui.onboarding
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
@@ -21,6 +26,7 @@ import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
+import io.github.raghavsatyadev.openeq.ui.theme.openEqAmbientWash
 
 private const val LEVEL_STEP = "experience"
 
@@ -100,14 +106,23 @@ fun OpenEqOnboardingScreen(
       )
     }
 
-  OnboardingFlowScaffold(
-    state = flowState,
-    modifier = modifier,
-    onSkip = { latestOnComplete(ExperienceLevel.fromStorage(flowState.answers.selectedOption(LEVEL_STEP))) },
-    topBarTrailing = {
-      ExpressiveThemeToggleButton(mode = theme, onModeChange = onThemeChange)
-    },
-  )
+  val scheme = MaterialTheme.colorScheme
+  Box(modifier.fillMaxSize().background(scheme.surface).openEqAmbientWash(theme.isDark)) {
+    // AppKit's scaffold paints an opaque background; clear that one role so the wash shows through.
+    MaterialTheme(
+      colorScheme = scheme.copy(background = Color.Transparent),
+      shapes = MaterialTheme.shapes,
+      typography = MaterialTheme.typography,
+    ) {
+      OnboardingFlowScaffold(
+        state = flowState,
+        onSkip = { latestOnComplete(ExperienceLevel.fromStorage(flowState.answers.selectedOption(LEVEL_STEP))) },
+        topBarTrailing = {
+          ExpressiveThemeToggleButton(mode = theme, onModeChange = onThemeChange)
+        },
+      )
+    }
+  }
 }
 
 @Preview(name = "Onboarding Phone Light", widthDp = 412, heightDp = 840)

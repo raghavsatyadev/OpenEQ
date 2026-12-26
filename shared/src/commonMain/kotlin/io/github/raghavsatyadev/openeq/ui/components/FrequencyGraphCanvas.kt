@@ -33,12 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,17 +62,12 @@ import io.github.raghavsatyadev.openeq.dsp.formatSigned
 import io.github.raghavsatyadev.openeq.dsp.roundTo
 import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
+import io.github.raghavsatyadev.openeq.ui.theme.OpenEqGradients
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.ln
-import kotlin.math.pow
 import kotlin.math.sin
 
-private const val MIN_HZ = 20.0
-private const val MAX_HZ = 20_000.0
-private const val MIN_DB = -18.0
-private const val MAX_DB = 18.0
 private val GRID_FREQS = listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0)
 private val GRID_LABELS = listOf("20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k")
 private val DB_TICKS = listOf(-12.0, -6.0, 0.0, 6.0, 12.0)
@@ -160,7 +153,6 @@ fun FrequencyGraphCard(
   val measuredColor = OpenEqAccents.measuredCurve(darkTheme)
   val targetColor = OpenEqAccents.targetCurve(darkTheme)
   val eqColor = OpenEqAccents.eqCurve(darkTheme)
-  val deltaFill = OpenEqAccents.eqDeltaFill(darkTheme)
   val gridColor = scheme.outlineVariant.copy(alpha = 0.55f)
   val zeroLineColor = scheme.outline.copy(alpha = 0.55f)
   val labelStyle =
@@ -309,7 +301,7 @@ fun FrequencyGraphCard(
             drawText(mt, topLeft = Offset((padL - mt.size.width - 5.dp.toPx()).coerceAtLeast(0f), y - mt.size.height / 2f))
           }
 
-          // Hue-shifted copper-to-amber delta fill between EQ result and target/zero
+          // Aurora Sage delta ribbon between EQ result and target/zero
           if (showDeltaFill && showEqCurve) {
             val fillPath = Path()
             gridFreqs.forEachIndexed { i, hz ->
@@ -326,33 +318,34 @@ fun FrequencyGraphCard(
             fillPath.close()
             drawPath(
               path = fillPath,
-              brush = Brush.verticalGradient(listOf(deltaFill, deltaFill.copy(alpha = 0.06f))),
+              brush = OpenEqGradients.eqDeltaFill(darkTheme, startX = padL, endX = padL + plotW),
             )
           }
 
           // Target curve (dashed Cobalt)
           if (showTarget) {
-            drawCurvePath(gridFreqs, targetLevels, padL, padT, plotW, plotH, targetColor, 2.dp.toPx(), dashed = true)
+            drawCurvePath(gridFreqs, targetLevels, padL, padT, plotW, plotH, SolidColor(targetColor), 2.dp.toPx(), dashed = true)
           }
 
           // L / R channel curves if toggled
           if (leftLevels != null && rightLevels != null) {
-            drawCurvePath(gridFreqs, leftLevels, padL, padT, plotW, plotH, targetColor.copy(alpha = 0.45f), 1.3.dp.toPx())
-            drawCurvePath(gridFreqs, rightLevels, padL, padT, plotW, plotH, eqColor.copy(alpha = 0.45f), 1.3.dp.toPx())
+            drawCurvePath(gridFreqs, leftLevels, padL, padT, plotW, plotH, SolidColor(targetColor), 1.3.dp.toPx(), alpha = 0.45f)
+            drawCurvePath(gridFreqs, rightLevels, padL, padT, plotW, plotH, SolidColor(eqColor), 1.3.dp.toPx(), alpha = 0.45f)
           }
 
           // Measured IEM curve
           if (showMeasured) {
-            drawCurvePath(gridFreqs, measuredLevels, padL, padT, plotW, plotH, measuredColor, 2.dp.toPx())
+            drawCurvePath(gridFreqs, measuredLevels, padL, padT, plotW, plotH, SolidColor(measuredColor), 2.dp.toPx())
           }
 
-          // EQ-adjusted result curve (hero Copper stroke + brief acoustic pulse while morphing)
+          // EQ-adjusted result curve (hero Aurora Sage stroke + brief acoustic pulse while morphing)
           if (showEqCurve) {
+            val eqBrush = OpenEqGradients.eqCurve(darkTheme, startX = padL, endX = padL + plotW)
             if (morphed.morphProgress < 0.99f) {
               val glow = sin(morphed.morphProgress.coerceIn(0f, 1f) * PI).toFloat()
-              drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqColor.copy(alpha = 0.24f * glow), 6.dp.toPx())
+              drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqBrush, 6.dp.toPx(), alpha = 0.24f * glow)
             }
-            drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqColor, 2.8.dp.toPx())
+            drawCurvePath(gridFreqs, eqResultLevels, padL, padT, plotW, plotH, eqBrush, 2.8.dp.toPx())
           }
 
           // Live sweep/tone cursor
@@ -367,7 +360,7 @@ fun FrequencyGraphCard(
             val by = padT + dbToY(node.gain, plotH)
             val isSelected = node.index == selectedBandIndex
             val a = node.alpha.coerceIn(0f, 1f)
-            val baseColor = if (!node.enabled) scheme.outline else if (isSelected) eqColor else scheme.primary
+            val baseColor = if (!node.enabled) scheme.outline else scheme.primary
             val nodeColor = baseColor.copy(alpha = a)
             if (isSelected) drawCircle(baseColor.copy(alpha = 0.22f * a), radius = 15.dp.toPx(), center = Offset(bx, by))
             drawCircle(scheme.surfaceContainerLowest.copy(alpha = a), radius = if (isSelected) 9.dp.toPx() else 7.dp.toPx(), center = Offset(bx, by))
@@ -399,51 +392,6 @@ private fun GraphChip(label: String, selected: Boolean, dot: Color, onClick: () 
     },
   )
 }
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCurvePath(
-  freqs: DoubleArray,
-  levels: DoubleArray,
-  padL: Float,
-  padT: Float,
-  plotW: Float,
-  plotH: Float,
-  color: Color,
-  strokePx: Float,
-  dashed: Boolean = false,
-) {
-  val path = Path()
-  freqs.forEachIndexed { i, hz ->
-    val x = padL + freqToX(hz, plotW)
-    val y = padT + dbToY(levels[i], plotH)
-    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-  }
-  drawPath(
-    path = path,
-    color = color,
-    style =
-      Stroke(
-        width = strokePx,
-        cap = StrokeCap.Round,
-        join = StrokeJoin.Round,
-        pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) else null,
-      ),
-  )
-}
-
-private fun nodeCenter(b: EqBand, padL: Float, padT: Float, width: Float, height: Float): Offset =
-  Offset(padL + freqToX(b.freq, width), padT + dbToY(if (b.type.usesGain) b.gain else 0.0, height))
-
-private fun freqToX(freq: Double, width: Float): Float =
-  ((ln(freq.coerceIn(MIN_HZ, MAX_HZ) / MIN_HZ) / ln(MAX_HZ / MIN_HZ)).toFloat()) * width
-
-private fun xToFreq(x: Float, width: Float): Double =
-  MIN_HZ * (MAX_HZ / MIN_HZ).pow((x / width).coerceIn(0f, 1f).toDouble())
-
-private fun dbToY(db: Double, height: Float): Float =
-  (((MAX_DB - db.coerceIn(MIN_DB, MAX_DB)) / (MAX_DB - MIN_DB)).toFloat()) * height
-
-private fun yToDb(y: Float, height: Float, minGain: Double, maxGain: Double): Double =
-  (MAX_DB - (y / height).coerceIn(0f, 1f).toDouble() * (MAX_DB - MIN_DB)).coerceIn(minGain, maxGain)
 
 @Preview(name = "Graph Light", widthDp = 412, heightDp = 340)
 @Composable

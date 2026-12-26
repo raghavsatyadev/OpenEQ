@@ -138,7 +138,7 @@ fun OpenEqApp(
     UpdateDialog(LocalAppUpdates.current)
   }
 
-  CompositionLocalProvider(LocalReduceMotion provides hooks.reduceMotion) {
+  CompositionLocalProvider(LocalReduceMotion provides (LocalReduceMotion.current || hooks.reduceMotion)) {
     if (wrapTheme) OpenEqTheme(mode = state.theme) { content() } else content()
   }
 }

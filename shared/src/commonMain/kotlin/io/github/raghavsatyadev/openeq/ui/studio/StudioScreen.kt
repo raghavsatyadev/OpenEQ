@@ -253,7 +253,7 @@ fun StudioScreen(
         }
         controlsColumn(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()))
       }
-    } else if (state.studioSection == StudioSection.AI_TASTE) {
+    } else if (state.studioSection == StudioSection.AI_TASTE && maxHeight >= 560.dp) {
       Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -12,11 +12,6 @@ import javax.imageio.ImageIO
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.sun.jna.Native
-import com.sun.jna.Platform
-import com.sun.jna.ptr.IntByReference
-import com.sun.jna.win32.StdCallLibrary
-import com.sun.jna.win32.W32APIOptions
 import io.github.raghavsatyadev.appkit.desktop.tray.enableWindowsDarkAppMode
 import io.github.raghavsatyadev.appkit.desktop.window.AppWindowFrame
 import io.github.raghavsatyadev.appkit.desktop.window.SingleInstance
@@ -67,7 +62,6 @@ fun main() {
   val hooks =
     PlatformHooks(
       isDesktop = true,
-      reduceMotion = isDesktopReduceMotion(),
       copyToClipboard = { text ->
         runCatching {
           Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
@@ -138,23 +132,3 @@ private fun appIcon(): Painter? =
   }
 
 private const val EXIT_WAIT_MS = 10_000L
-private const val SPI_GETCLIENTAREAANIMATION = 0x1042
-
-private fun isDesktopReduceMotion(): Boolean {
-  if (!Platform.isWindows()) return false
-  return runCatching {
-      val on = IntByReference(1)
-      WindowsAnimationApi.INSTANCE.SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, on, 0) && on.value == 0
-    }
-    .getOrDefault(false)
-}
-
-@Suppress("FunctionName")
-private interface WindowsAnimationApi : StdCallLibrary {
-  fun SystemParametersInfo(action: Int, param: Int, value: IntByReference, flags: Int): Boolean
-
-  companion object {
-    val INSTANCE: WindowsAnimationApi =
-      Native.load("user32", WindowsAnimationApi::class.java, W32APIOptions.DEFAULT_OPTIONS)
-  }
-}

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +66,7 @@ import io.github.raghavsatyadev.openeq.ui.defaultStarterBands
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 import kotlin.math.PI
-import kotlin.math.hypot
+import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
@@ -109,7 +111,7 @@ fun FrequencyGraphCard(
   modifier: Modifier = Modifier,
 ) {
   val scheme = MaterialTheme.colorScheme
-  val textMeasurer = rememberTextMeasurer()
+  val textMeasurer = rememberTextMeasurer(cacheSize = 16)
   val gridFreqs = remember { BiquadMath.logGrid(count = 180) }
   val adjustedTarget = remember(target, targetAdjustment) { FrMath.adjustTarget(target, targetAdjustment) }
 
@@ -145,6 +147,7 @@ fun FrequencyGraphCard(
     }
 
   val latestBands by rememberUpdatedState(bands)
+  val latestSelectedBandIndex by rememberUpdatedState(selectedBandIndex)
   val latestMinGain by rememberUpdatedState(minGain)
   val latestMaxGain by rememberUpdatedState(maxGain)
   val latestOnDrag by rememberUpdatedState(onDragBand)
@@ -231,14 +234,10 @@ fun FrequencyGraphCard(
                   val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
                   val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
                   val hit =
-                    latestBands.indices.minByOrNull { idx ->
-                      val b = latestBands[idx]
-                      hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h)))
-                    }
-                  if (hit != null) {
-                    val b = latestBands[hit]
-                    if (hypot(offset.x - (l + freqToX(b.freq, w)), offset.y - (t + dbToY(b.gain, h))) <= 30.dp.toPx()) latestOnSelect(hit)
-                  }
+                    latestBands.indices
+                      .minByOrNull { idx -> (offset - nodeCenter(latestBands[idx], l, t, w, h)).getDistance() }
+                      ?.takeIf { idx -> (offset - nodeCenter(latestBands[idx], l, t, w, h)).getDistance() <= 30.dp.toPx() }
+                  if (hit != null) latestOnSelect(hit)
                 }
               }
               .pointerInput(Unit) {
@@ -247,31 +246,32 @@ fun FrequencyGraphCard(
                   val l = padL.toPx(); val t = padT.toPx()
                   val w = (size.width - l - padR.toPx()).coerceAtLeast(1f)
                   val h = (size.height - t - padB.toPx()).coerceAtLeast(1f)
-                  val nearest =
-                    latestBands.indices.minByOrNull { idx ->
-                      val b = latestBands[idx]
-                      hypot(down.position.x - (l + freqToX(b.freq, w)), down.position.y - (t + dbToY(b.gain, h)))
-                    }
                   val hit =
-                    nearest?.takeIf { idx ->
-                      val b = latestBands[idx]
-                      hypot(down.position.x - (l + freqToX(b.freq, w)), down.position.y - (t + dbToY(b.gain, h))) <= 36.dp.toPx()
+                    latestBands.indices
+                      .minByOrNull { idx -> (down.position - nodeCenter(latestBands[idx], l, t, w, h)).getDistance() }
+                      ?.takeIf { idx -> (down.position - nodeCenter(latestBands[idx], l, t, w, h)).getDistance() <= 36.dp.toPx() }
+                      ?: return@awaitEachGesture
+                  val grab = nodeCenter(latestBands[hit], l, t, w, h) - down.position
+                  val isTouch = down.type == PointerType.Touch
+                  val isAlreadySelected = hit == latestSelectedBandIndex
+                  val slopChange =
+                    awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                      val delta = change.position - down.position
+                      if (!isTouch || isAlreadySelected || abs(delta.y) <= abs(delta.x)) change.consume()
                     } ?: return@awaitEachGesture
+                  fun applyDrag(pos: Offset) {
+                    val target = pos + grab
+                    val freq = xToFreq((target.x - l).coerceIn(0f, w), w)
+                    val band = latestBands.getOrNull(hit)
+                    val gain = if (band != null && !band.type.usesGain) 0.0 else yToDb((target.y - t).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
+                    latestOnDrag(hit, roundTo(freq, 0), roundTo(gain, 1))
+                  }
                   draggingIndex = hit
                   latestOnSelect(hit)
                   try {
-                    drag(down.id) { change ->
-                      change.consume()
-                      val freq = xToFreq((change.position.x - l).coerceIn(0f, w), w)
-                      val band = latestBands.getOrNull(hit)
-                      val gain =
-                        if (band != null && !band.type.usesGain) 0.0
-                        else yToDb((change.position.y - t).coerceIn(0f, h), h, latestMinGain, latestMaxGain)
-                      latestOnDrag(hit, roundTo(freq, 0), roundTo(gain, 1))
-                    }
-                  } finally {
-                    draggingIndex = null
-                  }
+                    applyDrag(slopChange.position)
+                    drag(down.id) { change -> change.consume(); applyDrag(change.position) }
+                  } finally { draggingIndex = null }
                 }
               }
         ) {
@@ -429,6 +429,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCurvePath(
       ),
   )
 }
+
+private fun nodeCenter(b: EqBand, padL: Float, padT: Float, width: Float, height: Float): Offset =
+  Offset(padL + freqToX(b.freq, width), padT + dbToY(if (b.type.usesGain) b.gain else 0.0, height))
 
 private fun freqToX(freq: Double, width: Float): Float =
   ((ln(freq.coerceIn(MIN_HZ, MAX_HZ) / MIN_HZ) / ln(MAX_HZ / MIN_HZ)).toFloat()) * width

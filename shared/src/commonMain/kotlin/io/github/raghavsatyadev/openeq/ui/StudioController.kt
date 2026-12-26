@@ -112,7 +112,10 @@ class StudioController(
                 bands = bands,
                 preampDb = pulledPreamp ?: BiquadMath.autoPreamp(bands),
                 autoPreamp = pulledPreamp == null,
+                easyEq = EasyEqState(),
+                activeTastePresetId = null,
                 selectedBandIndex = bands.indices.firstOrNull(),
+                curveMorphGeneration = cur.curveMorphGeneration + 1,
               )
             } else {
               cur.copy(linkState = link)
@@ -236,7 +239,7 @@ class StudioController(
     val bands = EasyEqMapper.toBands(nextEasy, types, maxBands).ifEmpty { defaultStarterBands() }
     _state.update { cur ->
       val preamp = if (cur.autoPreamp) BiquadMath.autoPreamp(bands) else cur.preampDb
-      val next = cur.copy(easyEq = nextEasy, bands = bands, preampDb = preamp, selectedBandIndex = bands.indices.firstOrNull())
+      val next = cur.copy(easyEq = nextEasy, bands = bands, preampDb = preamp, activeTastePresetId = null, selectedBandIndex = bands.indices.firstOrNull())
       next.copy(safety = recomputeSafety(next))
     }
     syncAudioEq()
@@ -284,6 +287,7 @@ class StudioController(
           bands = preset.bands.ifEmpty { defaultStarterBands() },
           preampDb = preset.preamp,
           autoPreamp = true,
+          easyEq = EasyEqState(),
           activeTastePresetId = preset.id,
           selectedBandIndex = preset.bands.indices.firstOrNull(),
           curveMorphGeneration = cur.curveMorphGeneration + 1,
@@ -338,6 +342,7 @@ class StudioController(
               bands = result.profile.bands.ifEmpty { defaultStarterBands() },
               preampDb = result.profile.preamp,
               autoPreamp = true,
+              easyEq = EasyEqState(),
               activeTastePresetId = null,
               selectedBandIndex = result.profile.bands.indices.firstOrNull(),
               curveMorphGeneration = state.curveMorphGeneration + 1,

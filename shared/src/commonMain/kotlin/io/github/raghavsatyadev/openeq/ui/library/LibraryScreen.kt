@@ -78,7 +78,7 @@ fun LibraryScreen(
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp),
+      modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       if (storageState is StorageState.Unavailable) {

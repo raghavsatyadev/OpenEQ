@@ -253,6 +253,21 @@ fun StudioScreen(
         }
         controlsColumn(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()))
       }
+    } else if (state.studioSection == StudioSection.AI_TASTE) {
+      Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        graphHero(true)
+        Column(
+          modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          SafetyBanner(state.safety, dark, onApplySafePreamp)
+          controlsColumn(Modifier.fillMaxWidth())
+          demoCard()
+        }
+      }
     } else {
       // Unified phone scroll: graph scrolls cleanly with the page so presets & sliders get full height.
       Column(

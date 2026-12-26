@@ -1,12 +1,14 @@
 package io.github.raghavsatyadev.openeq.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.motion.LocalReduceMotion
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.openeq.OpenEqServices
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqTheme
@@ -136,5 +138,7 @@ fun OpenEqApp(
     UpdateDialog(LocalAppUpdates.current)
   }
 
-  if (wrapTheme) OpenEqTheme(mode = state.theme) { content() } else content()
+  CompositionLocalProvider(LocalReduceMotion provides hooks.reduceMotion) {
+    if (wrapTheme) OpenEqTheme(mode = state.theme) { content() } else content()
+  }
 }

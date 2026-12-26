@@ -167,6 +167,7 @@ fun defaultStarterBands(): List<EqBand> =
 /** Platform capabilities injected by Android or Desktop host. */
 data class PlatformHooks(
   val isDesktop: Boolean = false,
+  val reduceMotion: Boolean = false,
   val requestBluetoothPermissions: () -> Unit = {},
   val requestLocalNetworkPermission: () -> Unit = {},
   val copyToClipboard: (String) -> Unit = {},

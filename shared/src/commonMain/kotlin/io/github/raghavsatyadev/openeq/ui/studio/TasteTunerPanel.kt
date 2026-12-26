@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -202,6 +203,7 @@ private fun TasteTakeCard(
   onPushPreset: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
+  val density = LocalDensity.current
   val motionEnabled = animationsEnabled()
   val flyState = LocalFlyToTargetState.current
   val sourceKey = OpenEqFlyKeys.tasteTakeCurve(preset.id)
@@ -244,7 +246,7 @@ private fun TasteTakeCard(
         .clickable {
           if (!active && flyState != null) {
             val targetBounds = flyState.targetBounds(OpenEqFlyKeys.BigGraph)
-            if (targetBounds != null && targetBounds.bottom > 40f && targetBounds.top >= 0f) {
+            if (targetBounds != null && targetBounds.height >= with(density) { 72.dp.toPx() } && targetBounds.top >= 0f) {
               flyState.launch(
                 sourceKey = sourceKey,
                 targetKey = OpenEqFlyKeys.BigGraph,

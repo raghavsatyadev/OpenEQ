@@ -73,8 +73,6 @@ fun AudioDemoCard(
               text = "Audio Demo A/B",
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
             )
             val status =
               when {

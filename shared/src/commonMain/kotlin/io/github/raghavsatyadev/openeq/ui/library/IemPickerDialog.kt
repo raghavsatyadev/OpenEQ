@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.openeq.data.IemEntry
@@ -157,7 +156,7 @@ private fun IemRow(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Column(Modifier.weight(1f)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(
           text = note,
           style = MaterialTheme.typography.bodySmall,
@@ -170,25 +169,29 @@ private fun IemRow(
   }
 }
 
-/** One-line "IEM: … · Change" row shown in the studio and on the linked DAC. */
+/** "Your IEM" summary row shown in Studio and on the linked DAC card; wraps long IEM + rig names instead of truncating. */
 @Composable
 fun CurrentIemRow(
   iem: FrCurve?,
   onChange: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
     Column(Modifier.weight(1f)) {
       Text("Your IEM", style = MaterialTheme.typography.labelMedium)
       Text(
         text = iem?.displayName ?: "Not chosen yet",
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
       )
     }
-    TextButton(onClick = onChange) { Text(if (iem == null) "Choose IEM" else "Change IEM") }
+    TextButton(onClick = onChange) {
+      Text(if (iem == null) "Choose IEM" else "Change IEM", maxLines = 1, softWrap = false)
+    }
   }
 }
 

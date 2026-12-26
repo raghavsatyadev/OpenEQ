@@ -96,7 +96,7 @@ fun SettingsScreen(
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().widthIn(max = 712.dp),
+      modifier = Modifier.widthIn(max = 712.dp).fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       // 1. Appearance (ExpressiveThemeSwitchRow already carries 16.dp horizontal outer padding + card chrome)

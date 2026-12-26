@@ -97,7 +97,6 @@ class StudioController(
       services.link.state.collect { link ->
         val previousKey = _state.value.connectedSession?.device?.key
         val pulledBands = (link as? HardwareLinkState.Connected)?.session?.bands
-        val pulledPreamp = (link as? HardwareLinkState.Connected)?.session?.preamp
         _state.update { cur ->
           val loadFromDevice =
             cur.connectedSession?.device?.key != (link as? HardwareLinkState.Connected)?.session?.device?.key &&
@@ -105,18 +104,7 @@ class StudioController(
               !pulledBands.isNullOrEmpty()
           val next =
             if (loadFromDevice) {
-              val bands = pulledBands!!
-              cur.copy(
-                linkState = link,
-                profileName = link.session.device.name,
-                bands = bands,
-                preampDb = pulledPreamp ?: BiquadMath.autoPreamp(bands),
-                autoPreamp = pulledPreamp == null,
-                easyEq = EasyEqState(),
-                activeTastePresetId = null,
-                selectedBandIndex = bands.indices.firstOrNull(),
-                curveMorphGeneration = cur.curveMorphGeneration + 1,
-              )
+              cur.copy(linkState = link).withDeviceEq(link.session, pulledBands!!)
             } else {
               cur.copy(linkState = link)
             }

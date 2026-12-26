@@ -74,7 +74,7 @@ fun ExportProfileDialog(
     title = { Text("Export & Share EQ") },
     text = {
       Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         ChoicePillGrid(
@@ -156,7 +156,7 @@ fun ImportContentDialog(
     onDismissRequest = onDismiss,
     title = { Text("Import EQ or FR Curve") },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
           text = "Supports EqualizerAPO / Squiglink .txt, Wavelet GraphicEQ, Poweramp JSON, AudioTools/REW FR curves, and openeq:// links.",
           style = MaterialTheme.typography.bodySmall,

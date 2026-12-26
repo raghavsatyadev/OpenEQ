@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.raghavsatyadev.appkit.motion.flyTarget
+import io.github.raghavsatyadev.appkit.theme.ui.assistChipEdge
 import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
@@ -198,8 +199,8 @@ fun FrequencyGraphCard(
         if (iem.left != null && iem.right != null) {
           GraphChip("L/R", showChannelsLR, targetColor) { onToggleOverlay(null, null, null, null, !showChannelsLR) }
         }
-        AssistChip(onClick = onCycleNormalization, label = { Text("Norm", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
-        AssistChip(onClick = onOpenCurvePicker, label = { Text("Curves", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
+        AssistChip(onClick = onCycleNormalization, border = assistChipEdge(), label = { Text("Norm", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
+        AssistChip(onClick = onOpenCurvePicker, border = assistChipEdge(), label = { Text("Curves", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
       }
 
       Box(

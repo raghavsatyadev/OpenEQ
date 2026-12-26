@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -284,7 +285,11 @@ fun OpenEqShell(
           theme = state.theme,
           onThemeChange = actions.onThemeChange,
           initialLevel = state.storedLevel,
-          onComplete = actions.onCompleteOnboarding,
+          onComplete = { level ->
+            // The guide can be run again from Settings; it always ends in the Studio.
+            navigateTo(MainDestination.STUDIO)
+            actions.onCompleteOnboarding(level)
+          },
         )
       }
     } else {
@@ -405,6 +410,7 @@ private fun MainChrome(
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val useRail = maxWidth >= 600.dp
+    val narrow = maxWidth < 400.dp
     Scaffold(
       snackbarHost = { SnackbarHost(snackbarHostState) },
       topBar = {
@@ -417,6 +423,7 @@ private fun MainChrome(
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               softWrap = false,
+              overflow = TextOverflow.Ellipsis,
             )
           },
           actions = {
@@ -425,6 +432,7 @@ private fun MainChrome(
                 linkState = state.linkState,
                 darkTheme = state.theme.isDark,
                 onClick = { onNavigate(MainDestination.DEVICES) },
+                modifier = if (narrow) Modifier.widthIn(max = 120.dp) else Modifier,
               )
               ExpressiveThemeToggleButton(mode = state.theme, onModeChange = onThemeChange)
               IconButton(onClick = { onNavigate(MainDestination.SETTINGS) }) {

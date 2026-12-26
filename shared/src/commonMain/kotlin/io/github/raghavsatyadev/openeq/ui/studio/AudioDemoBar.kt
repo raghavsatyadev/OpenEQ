@@ -141,7 +141,7 @@ fun AudioDemoCard(
               semanticsRole = Role.Checkbox,
             )
             if (canPickWav) {
-              FilledTonalIconButton(onClick = onPickWav, modifier = Modifier.size(34.dp)) {
+              FilledTonalIconButton(onClick = onPickWav) {
                 Icon(
                   imageVector = OpenEqIcons.AudioFile,
                   contentDescription = "Change WAV file",

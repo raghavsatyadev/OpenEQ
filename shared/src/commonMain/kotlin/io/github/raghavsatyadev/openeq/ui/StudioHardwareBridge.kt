@@ -1,15 +1,34 @@
 package io.github.raghavsatyadev.openeq.ui
 
 import io.github.raghavsatyadev.openeq.OpenEqServices
+import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ConnectionType
 import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
 import io.github.raghavsatyadev.openeq.device.DeviceResult
 import io.github.raghavsatyadev.openeq.device.ExtraChange
+import io.github.raghavsatyadev.openeq.device.HardwareLinkState
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
+import io.github.raghavsatyadev.openeq.dsp.EasyEqState
+import io.github.raghavsatyadev.openeq.dsp.EqBand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** The Studio showing the [read] bands of [session]; everything about the EQ shown before goes with it. */
+internal fun StudioUiState.withDeviceEq(session: ConnectedDeviceSession, read: List<EqBand>): StudioUiState {
+  val shown = read.ifEmpty { defaultStarterBands() } // an empty slot is flat
+  return copy(
+    profileName = session.device.name,
+    bands = shown,
+    preampDb = session.preamp ?: BiquadMath.autoPreamp(shown),
+    autoPreamp = session.preamp == null,
+    easyEq = EasyEqState(),
+    activeTastePresetId = null,
+    selectedBandIndex = shown.indices.firstOrNull(),
+    curveMorphGeneration = curveMorphGeneration + 1,
+  )
+}
 
 /** Hardware-link and safety-gated push operations extracted from [StudioController] to keep files concise. */
 internal class StudioHardwareBridge(
@@ -83,24 +102,33 @@ internal class StudioHardwareBridge(
     scope.launch {
       when (val r = services.link.refresh()) {
         is DeviceResult.Done -> {
-          val session = state.value.connectedSession
-          if (session?.bands != null) {
-            state.update { cur ->
-              val next =
-                cur.copy(
-                  bands = session.bands,
-                  preampDb = session.preamp ?: BiquadMath.autoPreamp(session.bands),
-                  autoPreamp = session.preamp == null,
-                )
-              next.copy(safety = recomputeSafety(next))
-            }
-            onSyncAudio()
-          }
+          syncSessionBands()
           onToast(r.warnings.firstOrNull() ?: "Pulled EQ from device")
         }
         is DeviceResult.Failed -> onToast(r.message)
       }
     }
+  }
+
+  /**
+   * Shows what the linked device holds in the Studio, without reading it again. Takes the session from the link itself:
+   * [state] gets it a moment later and may still hold the previous slot. False when the device gave no bands.
+   */
+  private fun syncSessionBands(): Boolean {
+    val session =
+      when (val link = services.link.state.value) {
+        is HardwareLinkState.Connected -> link.session
+        // The next request already started; it still carries what the last one read.
+        is HardwareLinkState.Busy -> link.session
+        else -> null
+      }
+    val bands = session?.bands ?: return false
+    state.update { cur ->
+      val next = cur.withDeviceEq(session, bands)
+      next.copy(safety = recomputeSafety(next))
+    }
+    onSyncAudio()
+    return true
   }
 
   /** Safety-gated hardware push: evaluates the actual fitted plan and snapshots what the user reviews. */
@@ -288,7 +316,11 @@ internal class StudioHardwareBridge(
   fun selectDeviceSlot(slot: Int) {
     scope.launch {
       when (val r = services.link.selectSlot(slot)) {
-        is DeviceResult.Done -> pullFromDevice()
+        is DeviceResult.Done -> {
+          // selectSlot has already read the new slot.
+          val synced = syncSessionBands()
+          onToast(r.warnings.firstOrNull() ?: if (synced) "Pulled EQ from device" else "Switched preset")
+        }
         is DeviceResult.Failed -> onToast(r.message)
       }
     }

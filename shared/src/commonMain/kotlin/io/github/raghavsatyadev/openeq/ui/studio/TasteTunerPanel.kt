@@ -51,6 +51,7 @@ import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.LocalFlyToTargetState
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.motion.flySource
+import io.github.raghavsatyadev.appkit.theme.ui.assistChipEdge
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
 import io.github.raghavsatyadev.openeq.ai.TastePreset
@@ -117,7 +118,7 @@ fun TasteTunerPanel(
             Text("AI Taste Tuner", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(statusHint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
           }
-          AssistChip(onClick = onOpenAiSettings, label = { Text("Engine") })
+          AssistChip(onClick = onOpenAiSettings, border = assistChipEdge(), label = { Text("Engine") })
         }
 
         OutlinedTextField(

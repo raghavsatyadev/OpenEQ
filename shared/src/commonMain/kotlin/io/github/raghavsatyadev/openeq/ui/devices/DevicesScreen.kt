@@ -308,20 +308,7 @@ fun DevicesScreen(
 
     // 4. Recent Devices
     if (history.isNotEmpty()) {
-      Text("Recent Hardware", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        history.take(6).forEachIndexed { idx, h ->
-          Surface(shape = segmentedItemShape(idx, history.take(6).size), color = scheme.surfaceContainerLow) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-              Icon(OpenEqIcons.History, contentDescription = null, tint = scheme.onSurfaceVariant)
-              Column(Modifier.weight(1f)) {
-                Text(h.name, style = MaterialTheme.typography.titleSmall)
-                Text("${h.manufacturer} · ${h.connectionType}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-              }
-            }
-          }
-        }
-      }
+      RecentHardware(history)
     }
     }
   }
@@ -332,7 +319,7 @@ fun DevicesScreen(
       onDismissRequest = onDismissModelPicker,
       title = { Text("Choose device model") },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text("Select the exact model for ${pendingModelPicker.name}:", style = MaterialTheme.typography.bodySmall)
           pendingModelPicker.candidates.forEach { candidate ->
             FilledTonalButton(

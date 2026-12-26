@@ -23,6 +23,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.ui.StudioSection
 import io.github.raghavsatyadev.openeq.ui.StudioUiState
+import io.github.raghavsatyadev.openeq.ui.components.ChoicePillGrid
 import io.github.raghavsatyadev.openeq.ui.components.CurrentSoundCard
 import io.github.raghavsatyadev.openeq.ui.components.FrequencyGraphCard
 import io.github.raghavsatyadev.openeq.ui.components.ProfileActionsRow
@@ -164,23 +166,7 @@ fun StudioScreen(
       CurrentIemRow(state.confirmedIem, onChangeIem)
 
       if (sections.size > 1) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-          sections.forEachIndexed { idx, sec ->
-            val selected = state.studioSection == sec
-            SegmentedButton(
-              selected = selected,
-              onClick = { onSelectSection(sec) },
-              shape = SegmentedButtonDefaults.itemShape(index = idx, count = sections.size),
-              icon = {
-                if (sections.size <= 2) {
-                  SegmentedButtonDefaults.Icon(active = selected)
-                }
-              },
-            ) {
-              Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-            }
-          }
-        }
+        SectionSwitch(sections, state.studioSection, onSelectSection)
       }
 
       when (state.studioSection) {
@@ -279,6 +265,33 @@ fun StudioScreen(
         SafetyBanner(state.safety, dark, onApplySafePreamp)
         controlsColumn(Modifier.fillMaxWidth())
         demoCard()
+      }
+    }
+  }
+}
+
+/** The section tabs in one row, or in pairs where large text would cut the names of three or more. */
+@Composable
+private fun SectionSwitch(sections: List<StudioSection>, current: StudioSection, onSelect: (StudioSection) -> Unit) {
+  BoxWithConstraints(Modifier.fillMaxWidth()) {
+    if (sections.size > 2 && maxWidth / LocalDensity.current.fontScale < 310.dp) {
+      ChoicePillGrid(items = sections, columns = 2, selected = { it == current }, label = { it.label }, onSelect = onSelect)
+    } else {
+      SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        sections.forEachIndexed { idx, sec ->
+          SegmentedButton(
+            selected = sec == current,
+            onClick = { onSelect(sec) },
+            shape = SegmentedButtonDefaults.itemShape(index = idx, count = sections.size),
+            icon = {
+              if (sections.size <= 2) {
+                SegmentedButtonDefaults.Icon(active = sec == current)
+              }
+            },
+          ) {
+            Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+          }
+        }
       }
     }
   }

@@ -96,6 +96,8 @@ fun FrequencyGraphCard(
   liveSweepHz: Double?,
   darkTheme: Boolean,
   compact: Boolean = false,
+  /** False when the graph is pinned: a vertical touch drag then moves a node instead of scrolling the page. */
+  inScrollContainer: Boolean = true,
   morphGeneration: Long = 0L,
   onSelectBand: (Int?) -> Unit,
   onDragBand: (index: Int, freqHz: Double, gainDb: Double) -> Unit,
@@ -142,6 +144,7 @@ fun FrequencyGraphCard(
 
   val latestBands by rememberUpdatedState(bands)
   val latestSelectedBandIndex by rememberUpdatedState(selectedBandIndex)
+  val latestInScroll by rememberUpdatedState(inScrollContainer)
   val latestMinGain by rememberUpdatedState(minGain)
   val latestMaxGain by rememberUpdatedState(maxGain)
   val latestOnDrag by rememberUpdatedState(onDragBand)
@@ -250,7 +253,7 @@ fun FrequencyGraphCard(
                   val slopChange =
                     awaitTouchSlopOrCancellation(down.id) { change, _ ->
                       val delta = change.position - down.position
-                      if (!isTouch || isAlreadySelected || abs(delta.y) <= abs(delta.x)) change.consume()
+                      if (!isTouch || !latestInScroll || isAlreadySelected || abs(delta.y) <= abs(delta.x)) change.consume()
                     } ?: return@awaitEachGesture
                   fun applyDrag(pos: Offset) {
                     val target = pos + grab

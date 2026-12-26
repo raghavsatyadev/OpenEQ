@@ -97,7 +97,7 @@ fun StudioScreen(
   val beginner = state.level == ExperienceLevel.BEGINNER
   val sections = state.level.sections
 
-  val graphHero: @Composable (Boolean) -> Unit = { compact ->
+  val graphHero: @Composable (compact: Boolean, pinned: Boolean) -> Unit = { compact, pinned ->
     if (beginner) CurrentSoundCard(state.profileName, state.bands, darkTheme = dark, morphGeneration = state.curveMorphGeneration)
     else FrequencyGraphCard(
       iem = state.selectedIem,
@@ -117,6 +117,7 @@ fun StudioScreen(
       liveSweepHz = state.audioState.freq,
       darkTheme = dark,
       compact = compact,
+      inScrollContainer = !pinned,
       morphGeneration = state.curveMorphGeneration,
       onSelectBand = onSelectBand,
       onDragBand = onDragBand,
@@ -234,7 +235,7 @@ fun StudioScreen(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          graphHero(false)
+          graphHero(false, false)
           SafetyBanner(state.safety, dark, onApplySafePreamp)
           demoCard()
         }
@@ -245,7 +246,7 @@ fun StudioScreen(
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        graphHero(true)
+        graphHero(true, true)
         Column(
           modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -261,7 +262,7 @@ fun StudioScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        graphHero(true)
+        graphHero(true, false)
         SafetyBanner(state.safety, dark, onApplySafePreamp)
         controlsColumn(Modifier.fillMaxWidth())
         demoCard()

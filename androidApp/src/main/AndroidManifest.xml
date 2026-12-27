@@ -44,7 +44,18 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
-      <!-- Shared EQ links: openeq://eq?v=1&n=...&p=...&b=... -->
+      <!-- Shared EQ links: https://raghavsatyadev.github.io/openeq/eq/#v=1&n=...&p=...&b=...
+           Only this page of the site; .well-known/assetlinks.json there names this app. -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="raghavsatyadev.github.io" />
+        <data android:path="/openeq/eq" />
+        <data android:path="/openeq/eq/" />
+      </intent-filter>
+      <!-- Links from older versions and the page's "Open in OpenEQ" button: openeq://eq?v=1&... -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />

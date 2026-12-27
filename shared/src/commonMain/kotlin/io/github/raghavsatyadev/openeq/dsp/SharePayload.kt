@@ -1,16 +1,26 @@
 package io.github.raghavsatyadev.openeq.dsp
 
 /**
- * A profile as a short link that also fits a QR code:
- * `openeq://eq?v=1&n=My%20EQ&p=-6.2&b=LSQ,105,5.5,0.71;PK,3000,-2,1.4;!PK,8000,3,2`.
- * A leading `!` marks a band that is switched off. The query part works on any https page too.
+ * A profile as a link that also fits a QR code:
+ * `https://raghavsatyadev.github.io/openeq/eq/#v=1&n=My%20EQ&p=-6.2&b=LSQ,105,5.5,0.71;!PK,8000,3,2`.
+ * A leading `!` marks a band that is switched off. The data sits after `#`, so a browser never sends
+ * it to the server. Older versions shared `openeq://eq?...`, which still opens. The page
+ * `openeq/eq/share.js` on that site reads the same format: change both together.
  */
 internal object SharePayload {
-  const val PREFIX = "openeq://eq?"
+  private const val PREFIX = "https://raghavsatyadev.github.io/openeq/eq/#"
   private const val VERSION = "1"
   private const val MAX_BANDS = 64
+  private const val MAX_NAME = 80
+  private const val MAX_LINK = 16_384
+  private const val MAX_WARNING_ROW = 40
+  private val address =
+    Regex("^(?:https://raghavsatyadev\\.github\\.io(?-i:/openeq/eq)|openeq://eq)/?(?=[?#]|$)", RegexOption.IGNORE_CASE)
   private const val UNRESERVED =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
+
+  /** True for any link addressed to the share page or the app scheme, even when its data is broken. */
+  fun isShareAddress(text: String): Boolean = tail(text) != null
 
   fun looksLike(text: String): Boolean {
     val query = query(text) ?: return false
@@ -29,10 +39,11 @@ internal object SharePayload {
           )
         parts.joinToString(",")
       }
-    return "${PREFIX}v=$VERSION&n=${encode(profile.name)}" +
+    return "${PREFIX}v=$VERSION&n=${encode(cleanName(profile.name))}" +
       "&p=${formatCompact(profile.preamp, EXPORT_DIGITS)}&b=$bands"
   }
 
+  /** Null when [text] is not a share link or none of its bands can be read. */
   fun parse(text: String): ParsedEq? {
     val query = query(text) ?: return null
     val rows = query["b"] ?: return null
@@ -46,25 +57,41 @@ internal object SharePayload {
         val gain = cells.getOrNull(2)?.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(-24.0, 24.0)
         val q = cells.getOrNull(3)?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.coerceIn(0.05, 50.0)
         if (type == null || freq == null || gain == null || q == null) {
-          warnings += "Skipped band \"$row\""
+          warnings += "Skipped band \"${row.take(MAX_WARNING_ROW)}\""
           null
         } else {
           EqBand(type, freq, gain, q, enabled = !row.startsWith('!'))
         }
       }
+    if (bands.isEmpty() && rows.isNotBlank()) return null
     val preamp = query["p"]?.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(-24.0, 0.0) ?: 0.0
-    return ParsedEq(EqProfile(query["n"].orEmpty(), preamp, bands), warnings)
+    return ParsedEq(EqProfile(cleanName(query["n"].orEmpty()), preamp, bands), warnings)
   }
 
-  private fun query(text: String): Map<String, String>? {
+  /** What follows the address (`#...`, `?...` or nothing), or null when the address is not ours. */
+  private fun tail(text: String): String? {
     val trimmed = text.trim()
-    if ('\n' in trimmed || '?' !in trimmed) return null
-    return trimmed
-      .substringAfter('?')
-      .substringBefore('#')
+    if (trimmed.length > MAX_LINK || '\n' in trimmed) return null
+    return address.find(trimmed)?.let { trimmed.substring(it.range.last + 1) }
+  }
+
+  /** The fragment wins over the query, so a tracking parameter added on the way does no harm. */
+  private fun query(text: String): Map<String, String>? {
+    val tail = tail(text) ?: return null
+    val fragment = fields(tail.substringAfter('#', ""))
+    return if ("b" in fragment) fragment else fields(tail.substringBefore('#').removePrefix("?"))
+  }
+
+  private fun fields(text: String): Map<String, String> =
+    text
       .split('&')
       .filter { '=' in it }
       .associate { it.substringBefore('=') to decode(it.substringAfter('=')) }
+
+  /** Drops control and text-direction characters, which could fake what the app shows. */
+  private fun cleanName(name: String): String {
+    val short = name.filterNot { it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }.trim().take(MAX_NAME)
+    return if (short.lastOrNull()?.isHighSurrogate() == true) short.dropLast(1) else short
   }
 
   private fun encode(text: String): String = buildString {
@@ -80,14 +107,17 @@ internal object SharePayload {
     val bytes = ArrayList<Byte>(text.length)
     var i = 0
     while (i < text.length) {
-      val hex = if (text[i] == '%') text.drop(i + 1).take(2).toIntOrNull(16) else null
-      if (hex != null) {
-        bytes += hex.toByte()
+      val high = if (text[i] == '%') text.getOrNull(i + 1)?.digitToIntOrNull(16) else null
+      val low = if (high != null) text.getOrNull(i + 2)?.digitToIntOrNull(16) else null
+      if (high != null && low != null) {
+        bytes += (high * 16 + low).toByte()
         i += 3
       } else {
-        val char = if (text[i] == '+') " " else text[i].toString()
-        char.encodeToByteArray().forEach { bytes += it }
-        i++
+        // A character outside the basic plane is two chars that only encode as a pair.
+        val size = if (text[i].isHighSurrogate() && text.getOrNull(i + 1)?.isLowSurrogate() == true) 2 else 1
+        val part = if (text[i] == '+') " " else text.substring(i, i + size)
+        part.encodeToByteArray().forEach { bytes += it }
+        i += size
       }
     }
     return bytes.toByteArray().decodeToString()

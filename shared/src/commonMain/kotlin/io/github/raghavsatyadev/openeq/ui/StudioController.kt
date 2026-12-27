@@ -451,7 +451,7 @@ class StudioController(
   }
 
   fun handleDeepLink(uri: String) {
-    val parsed = EqFormatCodec.parseShareLink(uri) ?: return
+    val parsed = EqFormatCodec.parseShareLink(uri) ?: return toast(EqFormatCodec.BROKEN_LINK)
     eqLoads.load(parsed.profile, "Opened shared EQ \"${parsed.profile.name.ifBlank { "Shared EQ" }}\"")
   }
 

@@ -46,7 +46,7 @@
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/export-qr-dark.jpg">
-    <img src="docs/media/export-qr-light.jpg" alt="Export and Share EQ dialog with QR code and openeq link" width="23%">
+    <img src="docs/media/export-qr-light.jpg" alt="Export and Share EQ dialog with QR code and share link" width="23%">
   </picture>
 </p>
 
@@ -81,7 +81,7 @@ Sideloaded Android GitHub Release builds check GitHub Releases for updates autom
 - **AutoEq IEM database:** Ships a searchable index of 4,291 measurements across 33 sources covering 2,953 IEM models (Crinacle entries excluded). OpenEQ downloads the selected CSV curve on demand and keeps the source credit on every entry.
 - **AI Taste Tuner:** Enter a plain-English description or tap one of 6 quick pills to generate 3 safe takes (Subtle, Balanced, Bold) with mini response charts for live auditioning. Uses Gemini Nano on supported Android devices, optional encrypted BYOK (Gemini, OpenAI-compatible, Claude) or local Ollama, or a built-in offline acoustic engine.
 - **Live A/B Audio Demo player:** Test changes with pink noise, a 20 Hz to 16 kHz sine tone, a 12-second log sweep, or a local uncompressed WAV file (up to 100 MB) and an instant EQ bypass switch. Playback starts at -18 dBFS behind a soft limiter and clipping indicator.
-- **Import, export, and QR sharing:** Read and write EqualizerAPO / Squiglink `.txt`, Wavelet 127-band GraphicEQ (auto-fitted to PEQ on import), Poweramp JSON, and FR `.txt`/`.csv` files. Share presets with `openeq://eq?...` links and QR codes. Loading or importing opens a before/after review dialog with Undo.
+- **Import, export, and QR sharing:** Read and write EqualizerAPO / Squiglink `.txt`, Wavelet 127-band GraphicEQ (auto-fitted to PEQ on import), Poweramp JSON, and FR `.txt`/`.csv` files. Share presets as a normal web link or QR code. The link opens in OpenEQ, or shows the curve and bands in any browser when the app is not installed. The EQ sits after the `#`, so it is never sent to a server. Older `openeq://` links still work. Loading or importing opens a before/after review dialog with Undo.
 - **Light and dark themes:** Adaptive phone bottom bar and wide desktop split layout (`NavigationRail` plus 58%/42% Studio desk) with light/dark theme switching and predictive back navigation.
 
 ## Supported Hardware

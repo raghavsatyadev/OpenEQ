@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import io.github.raghavsatyadev.openeq.audio.WavClip
+import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
 import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
 import io.github.raghavsatyadev.openeq.ui.OpenEqApp
 import io.github.raghavsatyadev.openeq.ui.PlatformHooks
@@ -118,8 +119,10 @@ class MainActivity : ComponentActivity() {
 
   private fun handleIntent(intent: Intent?) {
     if (intent == null) return
+    // Reopening from Recents after Back repeats the first intent; that link was already handled.
+    val replayed = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     val uri = intent.dataString
-    if (!uri.isNullOrBlank() && uri.startsWith("openeq://", ignoreCase = true)) {
+    if (!replayed && uri != null && EqFormatCodec.isShareAddress(uri)) {
       deepLinks.trySend(uri)
     }
     if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {

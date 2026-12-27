@@ -14,6 +14,8 @@ sealed interface ImportedContent {
 
 /** Reads and writes every EQ and measurement format OpenEQ knows. */
 object EqFormatCodec {
+  const val BROKEN_LINK = "This link has no readable EQ. Ask for a new link."
+
   /** Detects the format of [text]; [name] is used when the content carries no name of its own. */
   fun import(
     text: String,
@@ -23,6 +25,7 @@ object EqFormatCodec {
     if (SharePayload.looksLike(text)) {
       SharePayload.parse(text)?.let { return profiles(listOf(it), name) }
     }
+    if (SharePayload.isShareAddress(text)) return ImportedContent.Unknown(BROKEN_LINK)
     if (PowerampJson.looksLike(text)) {
       val presets = PowerampJson.parse(text)
       if (presets.isNotEmpty()) return profiles(presets, name)
@@ -91,9 +94,9 @@ object EqFormatCodec {
 
   fun parseShareLink(text: String): ParsedEq? = SharePayload.parse(text)
 
-  /** `openeq://eq?...`, short enough for a QR code. */
-  fun toShareLink(profile: EqProfile): String = SharePayload.export(profile)
+  /** True for a link addressed to OpenEQ, also one whose EQ data is missing or broken. */
+  fun isShareAddress(text: String): Boolean = SharePayload.isShareAddress(text)
 
-  /** Only the query part, for a web page that understands the same parameters. */
-  fun toShareQuery(profile: EqProfile): String = toShareLink(profile).removePrefix(SharePayload.PREFIX)
+  /** `https://raghavsatyadev.github.io/openeq/eq/#...`, short enough for a QR code. */
+  fun toShareLink(profile: EqProfile): String = SharePayload.export(profile)
 }

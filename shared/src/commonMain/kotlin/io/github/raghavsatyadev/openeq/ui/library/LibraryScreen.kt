@@ -108,7 +108,7 @@ fun LibraryScreen(
     if (profiles.isEmpty()) {
       Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
         Text(
-          text = "No saved profiles yet. Tune an EQ in Studio or import EqualizerAPO / Poweramp / openeq:// presets.",
+          text = "No saved profiles yet. Tune an EQ in Studio or import an EqualizerAPO or Poweramp preset or an OpenEQ link.",
           style = MaterialTheme.typography.bodyMedium,
           color = scheme.onSurfaceVariant,
           modifier = Modifier.fillMaxWidth().padding(18.dp),

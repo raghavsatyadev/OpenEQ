@@ -62,10 +62,11 @@ jobs:
           nohup bash "$RUNNER_TEMP/watch.sh" > "$RUNNER_TEMP/emulator-watch.log" 2>&1 &
 
       # useConnectedDevices = false in :baselineprofile; the pixel6Api34 managed device runs the journeys.
+      # guest rendering avoids a SwiftShader host-GPU deadlock in emulator 37.3.10 on Linux runners.
       - name: Generate the baseline profile
         run: >
           chmod +x gradlew && ./gradlew :androidApp:generateBaselineProfile
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testoptions.manageddevices.emulator.gpu=guest
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
           --console=plain
 

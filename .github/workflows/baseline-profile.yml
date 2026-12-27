@@ -48,6 +48,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # A test failing with "status -1" says nothing about the emulator. Sample it, to tell a dead
+      # process from a busy or hung one and from the runner running out of memory.
+      - name: Watch the emulator
+        run: |
+          cat > "$RUNNER_TEMP/watch.sh" <<'EOF'
+          while true; do
+            qemu=$(ps -eo pid=,stat=,pcpu=,rss=,comm= | grep qemu-system | tr -s ' ' | tr '\n' ';')
+            echo "$(date -u +%T) availMB=$(awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo) load=$(cut -d' ' -f1 /proc/loadavg) qemu=${qemu:-none}"
+            sleep 2
+          done
+          EOF
+          nohup bash "$RUNNER_TEMP/watch.sh" > "$RUNNER_TEMP/emulator-watch.log" 2>&1 &
+
       # useConnectedDevices = false in :baselineprofile; the pixel6Api34 managed device runs the journeys.
       - name: Generate the baseline profile
         run: >
@@ -55,6 +68,16 @@ jobs:
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.experimental.androidTest.numManagedDeviceShards=1
           --console=plain
+
+      # An empty kernel log doesn't clear the emulator: it handles some of its own crashes.
+      - name: Show the emulator's state on failure
+        if: failure()
+        run: |
+          tail -n 150 "$RUNNER_TEMP/emulator-watch.log" || true
+          echo '--- kernel'
+          sudo dmesg -T | grep -iE 'segfault|general protection|trap invalid|out of memory|killed process|qemu' | tail -n 40 || true
+          echo '--- crash files'
+          find /tmp "$HOME/.android" \( -iname '*crash*' -o -iname '*.dmp' \) 2>/dev/null | head -n 30 || true
 
       - name: Upload the profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -96,4 +119,6 @@ jobs:
           path: |
             baselineprofile/build/outputs/androidTest-results/**
             baselineprofile/build/outputs/managed_device_android_test_additional_output/**
+            ${{ runner.temp }}/emulator-watch.log
+            /tmp/android-*/emu-crash*
           if-no-files-found: ignore

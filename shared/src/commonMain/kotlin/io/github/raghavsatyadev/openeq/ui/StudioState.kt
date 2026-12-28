@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.openeq.ui
 
+import io.github.raghavsatyadev.appkit.components.RelatedAppItem
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.openeq.ai.AiConfig
 import io.github.raghavsatyadev.openeq.ai.OnDeviceAiStatus
@@ -174,6 +175,8 @@ data class PlatformHooks(
   val pickTextFile: (suspend () -> Pair<String, String>?)? = null,
   val pickWavFile: (suspend () -> Pair<String, ByteArray>?)? = null,
   val saveTextFile: (suspend (suggestedName: String, content: String) -> Boolean)? = null,
+  /** Opens an installed sibling app; null opens its project page. */
+  val openRelatedApp: ((RelatedAppItem) -> Unit)? = null,
 )
 
 fun recomputeSafety(state: StudioUiState): SafetyAssessment {

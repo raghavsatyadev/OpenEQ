@@ -23,6 +23,14 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+  <!-- Sibling apps that Settings opens when installed. -->
+  <queries>
+    <package android:name="io.github.raghavsatyadev.openplayer" />
+    <package android:name="io.github.raghavsatyadev.openplayer.debug" />
+    <package android:name="io.github.raghavsatyadev.releasedeck" />
+    <package android:name="io.github.raghavsatyadev.releasedeck.debug" />
+  </queries>
+
   <application
     android:name=".OpenEqApplication"
     android:allowBackup="false"

@@ -67,6 +67,8 @@ Download the installer or APK for your device from [GitHub Releases](https://git
 | Linux (amd64) | `OpenEQ-v0.3.2-amd64.deb` | Debian/Ubuntu package. |
 | Checksums | `SHA256SUMS.txt` | Verify any downloaded file. |
 
+Tip: [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck) can keep OpenEQ updated on Android and Windows.
+
 Sideloaded Android GitHub Release builds check GitHub Releases for updates automatically. Google Play (`Prod`) builds keep self-update disabled.
 
 1. Download `OpenEQ-v0.3.2-arm64-v8a.apk` on Android, or the `.msi`, `.exe`, or `.deb` package on desktop.
@@ -104,7 +106,7 @@ OpenEQ includes 23 protocol handlers ported from [devicePEQ](https://github.com/
 <details>
 <summary>Build from source &amp; developer notes</summary>
 
-Requires JDK 21 and Android SDK 37. AppKit `0.2.27` resolves from JitPack (or `mavenLocal`). On Windows, pass `--no-daemon -Pkotlin.compiler.execution.strategy=in-process`.
+Requires JDK 21 and Android SDK 37. AppKit `0.2.34` resolves from JitPack (or `mavenLocal`). On Windows, pass `--no-daemon -Pkotlin.compiler.execution.strategy=in-process`.
 
 ```bash
 git clone https://github.com/raghavsatyadev/OpenEQ.git
@@ -117,6 +119,12 @@ Modules: `:shared` (KMP Android + Desktop), `:androidApp` (`DevDebug`, `ProdRele
 Desktop builds use a separate MSI package version (`1.1.1`) because Windows Installer requires major version > 0; Android uses `0.3.2` (code 5). macOS `Dmg` is configured in Gradle but not built in CI.
 
 </details>
+
+## Related Projects
+
+- [OpenPlayer](https://github.com/raghavsatyadev/OpenPlayer): offline-first Android music player for local files and self-hosted libraries.
+- [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck): keeps GitHub-released apps updated on Android and Windows.
+- [AppKit](https://github.com/raghavsatyadev/AppKit): the shared Compose Multiplatform modules OpenEQ is built with.
 
 ## Credits & License
 

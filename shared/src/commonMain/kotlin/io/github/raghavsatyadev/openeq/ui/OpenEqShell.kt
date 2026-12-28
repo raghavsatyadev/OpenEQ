@@ -265,6 +265,7 @@ fun OpenEqShell(
             onRerunOnboarding = latestActions.onRerunOnboarding,
             level = latestState.level,
             onLevelChange = latestActions.onExperienceLevel,
+            onOpenRelatedApp = latestHooks.openRelatedApp,
           )
         }
       }

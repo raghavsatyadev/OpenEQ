@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.components.EcosystemApps
+import io.github.raghavsatyadev.appkit.components.RelatedAppItem
+import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
@@ -69,6 +72,7 @@ import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
  * 3. Re-run Setup Guide
  * 4. Diagnostics & Logs (AppKit DiagnosticsSettingsSection)
  * 5. Updates (Dev/Git builds only)
+ * 6. Related apps (ReleaseDeck in Dev/Git builds only)
  */
 @Composable
 fun SettingsScreen(
@@ -83,6 +87,7 @@ fun SettingsScreen(
   level: ExperienceLevel = ExperienceLevel.DEFAULT,
   onLevelChange: (ExperienceLevel) -> Unit = {},
   updates: AppUpdates = LocalAppUpdates.current,
+  onOpenRelatedApp: ((RelatedAppItem) -> Unit)? = null,
 ) {
   val scheme = MaterialTheme.colorScheme
   var draftMode by remember(aiConfig) { mutableStateOf(aiConfig.backendMode) }
@@ -231,6 +236,15 @@ fun SettingsScreen(
           Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
             UpdateSettingsRow(updates)
           }
+        }
+
+        // 6. Related apps
+        Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+          RelatedAppsSection(
+            apps = listOfNotNull(EcosystemApps.OpenPlayer, EcosystemApps.ReleaseDeck.takeIf { updates.isEnabled }),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            onOpenApp = onOpenRelatedApp,
+          )
         }
       }
     }

@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.openeq
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -12,7 +13,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import io.github.raghavsatyadev.appkit.components.RelatedAppItem
 import io.github.raghavsatyadev.openeq.audio.WavClip
 import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
 import io.github.raghavsatyadev.openeq.ui.LocalAppUpdates
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
         isDesktop = false,
         requestBluetoothPermissions = ::requestBtPermissions,
         requestLocalNetworkPermission = ::requestLocalNetworkPermission,
+        openRelatedApp = ::openRelatedApp,
         copyToClipboard = ::copyText,
         pickTextFile = {
           val file = FileKit.openFilePicker(type = FileKitType.File(listOf("txt", "json", "csv")))
@@ -144,6 +148,18 @@ class MainActivity : ComponentActivity() {
     if (Build.VERSION.SDK_INT >= 37) {
       localNetPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK")
     }
+  }
+
+  /** Launches the installed [app], or opens its project page. Packages are listed in `<queries>`. */
+  private fun openRelatedApp(app: RelatedAppItem) {
+    val launch =
+      app.androidPackage?.let { id ->
+        packageManager.getLaunchIntentForPackage(id)
+          ?: if (BuildConfig.DEBUG) packageManager.getLaunchIntentForPackage("$id.debug") else null
+      }
+    try {
+      startActivity(launch ?: Intent(Intent.ACTION_VIEW, app.url.toUri()))
+    } catch (_: ActivityNotFoundException) {}
   }
 
   private fun copyText(text: String) {

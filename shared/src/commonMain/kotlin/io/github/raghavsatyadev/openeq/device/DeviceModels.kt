@@ -159,12 +159,17 @@ data class ConnectedDeviceSession(
   val slotPreampBackups: Map<Int, Double?> = emptyMap(),
   val sendsPreamp: Boolean = true,
 ) {
+  val restoreTargetSlot: Int?
+    get() =
+      activeSlot?.takeIf { it in writableSlots && it in slotBandBackups }
+        ?: writableSlots.firstOrNull { it in slotBandBackups }
+
   val initialBands: List<EqBand>?
-    get() = slotBandBackups[activeSlot ?: 0]
+    get() = restoreTargetSlot?.let { slotBandBackups[it] }
 
   val initialPreamp: Double?
     get() {
-      val slot = activeSlot ?: 0
+      val slot = restoreTargetSlot ?: return null
       return if (slot in slotBandBackups) slotPreampBackups[slot] else null
     }
 }

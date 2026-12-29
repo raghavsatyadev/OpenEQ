@@ -1,7 +1,6 @@
 package io.github.raghavsatyadev.openeq.device.protocol
 
 import io.github.raghavsatyadev.openeq.device.transport.i32be
-import io.github.raghavsatyadev.openeq.device.transport.i8
 import io.github.raghavsatyadev.openeq.device.transport.packet
 import io.github.raghavsatyadev.openeq.device.transport.round
 import io.github.raghavsatyadev.openeq.device.transport.u16be
@@ -121,7 +120,7 @@ internal class ToppingProfile(private val words: Map<Int, Int>) {
           else -> FilterType.PK
         },
       freq = if (freq > 0) freq.toDouble() else 1000.0,
-      gain = byteArrayOf((packed shr 16).toByte()).i8(0) / 10.0,
+      gain = (packed shr 16).toShort() / 10.0,
       q = if (q > 0) q else 0.707,
       enabled = packed and 0xFF == 1 && freq > 0,
     )

@@ -66,12 +66,21 @@ object SafetyGuard {
     val findings = mutableListOf<SafetyFinding>()
     var hardBlock = false
 
-    // Evaluate both the log grid AND every active band center frequency so narrow high-Q spikes are never missed.
+    // Evaluate both the log grid AND every active finite band center frequency so narrow high-Q spikes are never missed.
     val baseGrid = BiquadMath.logGrid(count = 200)
-    val bandCenters = bands.filter { it.isAudible && it.freq.isFinite() && it.freq in 20.0..20_000.0 }.map { it.freq }
+    val finiteBands =
+      bands.filter {
+        it.isAudible &&
+          it.freq.isFinite() &&
+          it.gain.isFinite() &&
+          it.q.isFinite() &&
+          it.freq in 20.0..20_000.0 &&
+          it.q > 0.0
+      }
+    val bandCenters = finiteBands.map { it.freq }
     val grid = (baseGrid.toList() + bandCenters).distinct().sorted().toDoubleArray()
-    val rawResponse = BiquadMath.response(bands, grid, preamp = 0.0)
-    val peakBoost = max(0.0, rawResponse.maxOrNull() ?: 0.0)
+    val rawResponse = BiquadMath.response(finiteBands, grid, preamp = 0.0)
+    val peakBoost = max(0.0, rawResponse.filter { it.isFinite() }.maxOrNull() ?: 0.0)
 
     if (!preampDb.isFinite()) {
       hardBlock = true
@@ -93,12 +102,18 @@ object SafetyGuard {
     }
     val effectivePreamp = if (sendsPreamp && preampDb.isFinite()) preampDb else 0.0
     val netPeak = peakBoost + effectivePreamp
-    val recommendedPreamp = BiquadMath.autoPreamp(bands)
+    val recommendedPreamp = BiquadMath.autoPreamp(finiteBands)
 
     // 1. Biquad stability & finite check across common DAC sample rates (44.1 / 48 / 96 kHz).
     for (band in bands) {
       if (!band.enabled) continue
-      if (!band.freq.isFinite() || !band.gain.isFinite() || !band.q.isFinite() || band.freq !in 20.0..20_000.0) {
+      if (
+        !band.freq.isFinite() ||
+          !band.gain.isFinite() ||
+          !band.q.isFinite() ||
+          band.freq !in 20.0..20_000.0 ||
+          band.q <= 0.0
+      ) {
         hardBlock = true
         findings +=
           SafetyFinding(
@@ -141,18 +156,26 @@ object SafetyGuard {
           },
           canAutoFixPreamp = sendsPreamp,
         )
-    } else if (!autoPreampEnabled && netPeak > 0.2 && sendsPreamp) {
+    } else if (!autoPreampEnabled && netPeak > 0.2) {
       findings +=
         SafetyFinding(
           SafetyLevel.Caution,
-          "Auto-preamp is off (+${formatCompact(netPeak, 1)} dB over 0 dBFS)",
-          "Recommended preamp is ${formatCompact(recommendedPreamp, 1)} dB to prevent digital clipping.",
-          canAutoFixPreamp = true,
+          if (sendsPreamp) {
+            "Auto-preamp is off (+${formatCompact(netPeak, 1)} dB over 0 dBFS)"
+          } else {
+            "Boost exceeds 0 dBFS (+${formatCompact(netPeak, 1)} dB) without hardware preamp"
+          },
+          if (sendsPreamp) {
+            "Recommended preamp is ${formatCompact(recommendedPreamp, 1)} dB to prevent digital clipping."
+          } else {
+            "This device does not support preamp attenuation; lower source volume or reduce boosts."
+          },
+          canAutoFixPreamp = sendsPreamp,
         )
     }
 
     // 3. Per-band acoustic excursion & sharp resonance checks.
-    val active = bands.filter { it.isAudible }
+    val active = finiteBands
     val maxSingleBoost = active.filter { it.type.usesGain }.maxOfOrNull { it.gain } ?: 0.0
     val minSingleCut = active.filter { it.type.usesGain }.minOfOrNull { it.gain } ?: 0.0
 

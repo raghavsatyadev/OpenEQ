@@ -130,14 +130,15 @@ class DeviceLinkController(
     check(device, session, target, plan)
   }
 
-  /** Restores the pre-edit EQ snapshot captured for the currently active slot. */
+  /** Restores the pre-edit EQ snapshot captured for the target writable slot. */
   suspend fun restoreOriginal(): DeviceResult {
     val session = (_state.value as? HardwareLinkState.Connected)?.session
       ?: return DeviceResult.Failed("No device is connected")
-    val slot = session.activeSlot ?: 0
+    val slot = session.restoreTargetSlot
+      ?: return DeviceResult.Failed("No pre-edit backup was read for a writable slot")
     val original = session.slotBandBackups[slot]
       ?: return DeviceResult.Failed("No pre-edit backup was read for slot $slot")
-    return push(original, session.slotPreampBackups[slot] ?: 0.0, slot = session.activeSlot, activate = false)
+    return push(original, session.slotPreampBackups[slot] ?: 0.0, slot = slot, activate = false)
   }
 
   /** Clears the target slot to flat 0 dB bands (safe panic reset). */

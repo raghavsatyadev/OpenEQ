@@ -5,6 +5,9 @@ import io.github.raghavsatyadev.openeq.device.DeviceDescriptor
 import io.github.raghavsatyadev.openeq.device.catalog.DeviceCatalog
 import io.github.raghavsatyadev.openeq.device.catalog.ResolvedModel
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -203,6 +206,8 @@ private class DesktopHidLink(
   private val numbered = layout?.numbered ?: wanted.any { it != 0 }
 
   @Volatile private var running = true
+  @Volatile private var handleClosed = false
+  private val hidLock = ReentrantReadWriteLock()
 
   private val reader =
     Thread(::readLoop, "openeq-hid").apply { isDaemon = true }
@@ -211,6 +216,15 @@ private class DesktopHidLink(
     get() = layout?.outputs.orEmpty()
 
   fun start() = reader.start()
+
+  private fun closeHandleOnce() {
+    hidLock.write {
+      if (!handleClosed) {
+        handleClosed = true
+        runCatching { hid.close() }
+      }
+    }
+  }
 
   private fun readLoop() {
     val buffer = ByteArray(READ_SIZE)
@@ -225,8 +239,8 @@ private class DesktopHidLink(
         }
       }
     }
-    // Closing here keeps hidapi from freeing the handle under a running read.
-    hid.close()
+    // Wait for any in-flight write/feature calls before freeing the native hidapi handle.
+    closeHandleOnce()
   }
 
   override suspend fun send(
@@ -257,13 +271,20 @@ private class DesktopHidLink(
   override suspend fun close() {
     markClosed()
     running = false
-    withContext(Dispatchers.IO) { reader.join(TimeUnit.SECONDS.toMillis(2)) }
+    withContext(Dispatchers.IO) {
+      reader.join(TimeUnit.SECONDS.toMillis(2))
+      if (!reader.isAlive) {
+        closeHandleOnce()
+      }
+    }
   }
 
   private suspend fun <T> io(block: () -> T): T =
     runInterruptible(Dispatchers.IO) {
-      if (!running) throw LinkClosedException()
-      block()
+      hidLock.read {
+        if (!running || handleClosed) throw LinkClosedException()
+        block()
+      }
     }
 
   private companion object {

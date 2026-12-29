@@ -222,11 +222,15 @@ internal class StudioHardwareBridge(
       onToast("Link a device first")
       return
     }
-    val bands = session.initialBands ?: run {
+    val targetSlot = session.restoreTargetSlot ?: run {
+      onToast("No pre-edit backup was read for a writable slot")
+      return
+    }
+    val bands = session.slotBandBackups[targetSlot] ?: run {
       onToast("No pre-edit backup was read for this slot")
       return
     }
-    val preamp = session.initialPreamp ?: 0.0
+    val preamp = session.slotPreampBackups[targetSlot] ?: 0.0
     if (session.experimental) {
       val safety =
         io.github.raghavsatyadev.openeq.dsp.SafetyGuard.evaluate(
@@ -241,7 +245,7 @@ internal class StudioHardwareBridge(
         it.copy(
           pendingPushConfirmation =
             PendingPushConfirmation(
-              targetSlot = session.activeSlot,
+              targetSlot = targetSlot,
               activate = false,
               safety = safety,
               deviceName = session.device.name,

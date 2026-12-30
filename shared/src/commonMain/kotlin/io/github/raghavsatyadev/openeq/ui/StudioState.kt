@@ -109,6 +109,8 @@ data class StudioUiState(
   val tasteNote: String? = null,
   val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.Unavailable("Checking…"),
   val aiConfig: AiConfig = AiConfig(),
+  val aiConfigSaving: Boolean = false,
+  val aiConfigError: String? = null,
   val audioState: AudioDemoState = AudioDemoState(),
   val demoToneHz: Double = 1000.0,
   val demoTrackName: String? = null,

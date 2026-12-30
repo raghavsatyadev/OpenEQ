@@ -47,6 +47,11 @@ data class AiConfig(
   val isRemoteConfigured: Boolean
     get() = !remoteProvider.requiresKey || apiKey.isNotBlank()
 
+  val needsRemoteVerification: Boolean
+    get() =
+      (backendMode == AiBackendMode.REMOTE_BYOK || backendMode == AiBackendMode.AUTO) &&
+        (remoteProvider == RemoteAiProvider.OLLAMA || apiKey.isNotBlank() || backendMode == AiBackendMode.REMOTE_BYOK)
+
   override fun toString(): String =
     "AiConfig(backendMode=$backendMode, remoteProvider=$remoteProvider, baseUrl=$baseUrl, modelName=$modelName, apiKey=${if (apiKey.isBlank()) "<empty>" else "<redacted>"})"
 }

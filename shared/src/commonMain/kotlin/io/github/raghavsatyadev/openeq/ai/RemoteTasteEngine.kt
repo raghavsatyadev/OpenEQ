@@ -5,6 +5,7 @@ import io.github.raghavsatyadev.appkit.diagnostics.LogLevel
 import io.github.raghavsatyadev.openeq.device.DeviceConstraints
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -33,6 +34,42 @@ class RemoteTasteEngine(
   private val client: HttpClient = HttpClient(CIO) { engine { requestTimeout = 25_000 } },
 ) {
   private val json = Json { ignoreUnknownKeys = true }
+
+  /** Lightweight test call to verify API key / endpoint before saving. Returns null on success or an error message. */
+  suspend fun verify(config: AiConfig): String? {
+    if (!isEndpointSafe(config)) {
+      return "Endpoint must use HTTPS (or localhost for Ollama)."
+    }
+    val key = cleanKey(config.apiKey)
+    if (config.remoteProvider.requiresKey && key.isEmpty()) {
+      return "Enter an API key for ${config.remoteProvider.label}."
+    }
+    return try {
+      val response =
+        when (config.remoteProvider) {
+          RemoteAiProvider.GEMINI ->
+            client.get("${config.effectiveBaseUrl}/v1beta/models") { header("x-goog-api-key", key) }
+          RemoteAiProvider.OPENAI ->
+            client.get("${config.effectiveBaseUrl}/models") { header("Authorization", "Bearer $key") }
+          RemoteAiProvider.ANTHROPIC ->
+            client.get("${config.effectiveBaseUrl}/v1/models") {
+              header("x-api-key", key)
+              header("anthropic-version", "2023-06-01")
+            }
+          RemoteAiProvider.OLLAMA -> client.get("${config.effectiveBaseUrl}/api/tags")
+        }
+      when {
+        response.status.isSuccess() -> null
+        response.status.value == 401 || response.status.value == 403 ->
+          "${config.remoteProvider.label} rejected this API key. Check that it is valid and active."
+        else -> "${config.remoteProvider.label} returned HTTP ${response.status.value}."
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (_: Throwable) {
+      "Could not reach ${config.remoteProvider.label} to verify the connection."
+    }
+  }
 
   suspend fun generate(
     prompt: String,

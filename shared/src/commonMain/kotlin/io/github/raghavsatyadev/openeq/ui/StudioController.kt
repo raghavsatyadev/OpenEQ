@@ -286,10 +286,23 @@ class StudioController(
   }
 
   fun saveAiConfig(config: AiConfig) {
+    if (_state.value.aiConfigSaving) return
+    val verify = config.needsRemoteVerification
     scope.launch {
+      _state.update { it.copy(aiConfigSaving = true, aiConfigError = null) }
+      val error = if (verify) services.tasteTuner.verifyRemote(config) else null
+      if (error != null) {
+        _state.update { it.copy(aiConfigSaving = false, aiConfigError = error) }
+        return@launch
+      }
       runCatching { services.repository.saveAiSettings(config.toEntity()) }
-        .onSuccess { toast("AI settings saved encrypted") }
-        .onFailure { toast(it.message ?: "Could not save AI settings") }
+        .onSuccess {
+          _state.update { it.copy(aiConfigSaving = false, aiConfigError = null) }
+          toast(if (verify) "AI settings verified and saved" else "AI settings saved")
+        }
+        .onFailure { err ->
+          _state.update { it.copy(aiConfigSaving = false, aiConfigError = err.message ?: "Could not save AI settings") }
+        }
     }
   }
 

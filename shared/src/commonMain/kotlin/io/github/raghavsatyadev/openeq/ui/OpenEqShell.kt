@@ -256,15 +256,12 @@ fun OpenEqShell(
         }
         entry<SettingsRoute>(metadata = NavTransitions.TabMetadata) {
           SettingsScreen(
-            theme = latestState.theme,
-            aiConfig = latestState.aiConfig,
-            onDeviceStatus = latestState.onDeviceAiStatus,
-            showDiagnosticsSection = showDiagnosticsSection,
-            onThemeChange = latestActions.onThemeChange,
-            onSaveAiConfig = latestActions.onSaveAiConfig,
+            theme = latestState.theme, aiConfig = latestState.aiConfig,
+            onDeviceStatus = latestState.onDeviceAiStatus, showDiagnosticsSection = showDiagnosticsSection,
+            onThemeChange = latestActions.onThemeChange, onSaveAiConfig = latestActions.onSaveAiConfig,
             onRerunOnboarding = latestActions.onRerunOnboarding,
-            level = latestState.level,
-            onLevelChange = latestActions.onExperienceLevel,
+            aiConfigSaving = latestState.aiConfigSaving, aiConfigError = latestState.aiConfigError,
+            level = latestState.level, onLevelChange = latestActions.onExperienceLevel,
             onOpenRelatedApp = latestHooks.openRelatedApp,
           )
         }

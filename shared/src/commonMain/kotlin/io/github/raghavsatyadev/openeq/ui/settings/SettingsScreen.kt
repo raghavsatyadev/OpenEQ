@@ -84,6 +84,8 @@ fun SettingsScreen(
   onSaveAiConfig: (AiConfig) -> Unit,
   onRerunOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
+  aiConfigSaving: Boolean = false,
+  aiConfigError: String? = null,
   level: ExperienceLevel = ExperienceLevel.DEFAULT,
   onLevelChange: (ExperienceLevel) -> Unit = {},
   updates: AppUpdates = LocalAppUpdates.current,
@@ -184,10 +186,16 @@ fun SettingsScreen(
                   onValueChange = { draftKey = it },
                   modifier = Modifier.fillMaxWidth(),
                   label = { Text("API Key (stored encrypted)") },
+                  enabled = !aiConfigSaving,
+                  isError = aiConfigError != null,
                   visualTransformation = PasswordVisualTransformation(),
                   singleLine = true,
                 )
               }
+            }
+
+            if (aiConfigError != null) {
+              Text(aiConfigError, style = MaterialTheme.typography.bodySmall, color = scheme.error)
             }
 
             Button(
@@ -202,8 +210,9 @@ fun SettingsScreen(
                   )
                 )
               },
+              enabled = !aiConfigSaving,
               modifier = Modifier.fillMaxWidth(),
-            ) { Text("Save AI Settings", maxLines = 1, softWrap = false) }
+            ) { Text(if (aiConfigSaving) "Verifying…" else "Save AI Settings", maxLines = 1, softWrap = false) }
           }
         }
 

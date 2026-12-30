@@ -15,6 +15,8 @@ class TasteTunerService(
 ) {
   suspend fun onDeviceStatus(): OnDeviceAiStatus = onDevice.checkStatus()
 
+  suspend fun verifyRemote(config: AiConfig): String? = remote.verify(config)
+
   suspend fun generate(
     prompt: String,
     iemName: String?,

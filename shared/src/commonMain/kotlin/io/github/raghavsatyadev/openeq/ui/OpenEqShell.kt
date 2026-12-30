@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -433,9 +432,6 @@ private fun MainChrome(
                 modifier = if (narrow) Modifier.widthIn(max = 120.dp) else Modifier,
               )
               ExpressiveThemeToggleButton(mode = state.theme, onModeChange = onThemeChange)
-              IconButton(onClick = { onNavigate(MainDestination.SETTINGS) }) {
-                Icon(OpenEqIcons.Settings, contentDescription = "Settings")
-              }
             }
           },
         )

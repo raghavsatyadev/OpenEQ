@@ -12,26 +12,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySlider
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.openeq.dsp.AutoEqConfig
 import io.github.raghavsatyadev.openeq.dsp.EasyEqState
 import io.github.raghavsatyadev.openeq.dsp.EqBand
@@ -93,30 +93,28 @@ fun PeqEditorPanel(
         val selected = idx == activeIdx
         val freqLabel = formatFreqCompact(b.freq)
         val gainLabel = formatSigned(b.gain)
-        FilterChip(
+        EnergyChip(
           selected = selected,
           onClick = { onSelectBand(idx) },
-          border = filterChipEdge(selected),
-          label = {
-            Text(
-              text = "${idx + 1} · $freqLabel · $gainLabel",
-              style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-              maxLines = 1,
-              softWrap = false,
-            )
-          },
-        )
+        ) {
+          Text(
+            text = "${idx + 1} · $freqLabel · $gainLabel",
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            maxLines = 1,
+            softWrap = false,
+          )
+        }
       }
-      FilledTonalButton(onClick = onAddBand) {
-        Icon(OpenEqIcons.Add, contentDescription = "Add band", modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+      EnergySecondaryButton(onClick = onAddBand) {
+        Icon(OpenEqIcons.Add, contentDescription = "Add band", modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(5.dp))
         Text("Band", maxLines = 1, softWrap = false)
       }
     }
 
     // Selected band controls
     if (band != null) {
-      Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+      GlassPanel(shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -128,13 +126,13 @@ fun PeqEditorPanel(
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-              Switch(
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              EnergySwitch(
                 checked = band.enabled,
                 onCheckedChange = { on -> onUpdateBand(activeIdx) { it.copy(enabled = on) } },
               )
               if (bands.size > 1) {
-                IconButton(onClick = { onRemoveBand(activeIdx) }) {
+                EnergyIconButton(onClick = { onRemoveBand(activeIdx) }) {
                   Icon(OpenEqIcons.Delete, contentDescription = "Remove band")
                 }
               }
@@ -206,7 +204,7 @@ fun PeqEditorPanel(
     }
 
     // Preamp & safety headroom strip
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+    GlassPanel(shape = RoundedCornerShape(24.dp)) {
       Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -223,7 +221,7 @@ fun PeqEditorPanel(
               color = if (sendsPreamp) scheme.onSurfaceVariant else scheme.error,
             )
           }
-          Switch(checked = autoPreamp, onCheckedChange = onAutoPreampChange, enabled = sendsPreamp)
+          EnergySwitch(checked = autoPreamp, onCheckedChange = onAutoPreampChange, enabled = sendsPreamp)
         }
         LabeledSlider(
           label = "Preamp",
@@ -234,9 +232,9 @@ fun PeqEditorPanel(
           onChange = { onPreampChange(roundTo(it.toDouble(), 1)) },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-          FilledTonalButton(onClick = onResetFlat) {
-            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          EnergySecondaryButton(onClick = onResetFlat) {
+            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
             Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }
@@ -252,7 +250,7 @@ fun EasyEqPanel(
   modifier: Modifier = Modifier,
 ) {
   val scheme = MaterialTheme.colorScheme
-  Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+  GlassPanel(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Text("Easy EQ (3-Slider Tone Shaper)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
       Text(
@@ -282,7 +280,7 @@ fun EasyEqPanel(
         onChange = { onUpdate(easyEq.copy(brightness = roundTo(it.toDouble(), 1))) },
       )
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        FilledTonalButton(onClick = { onUpdate(EasyEqState()) }) { Text("Zero sliders") }
+        EnergySecondaryButton(onClick = { onUpdate(EasyEqState()) }) { Text("Zero sliders") }
       }
     }
   }
@@ -302,7 +300,7 @@ fun AutoEqPanel(
   modifier: Modifier = Modifier,
 ) {
   val scheme = MaterialTheme.colorScheme
-  Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+  GlassPanel(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Text("AutoEQ: flatten my IEM to a target", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
       Text(
@@ -353,12 +351,13 @@ fun AutoEqPanel(
         onChange = { onTargetAdjustment(targetAdjustment.copy(earGainDb = roundTo(it.toDouble(), 1))) },
       )
       if (!summary.isNullOrBlank()) {
-        val dark = scheme.background.luminance() < 0.5f
+        val dark = isDarkEnergy
         val okFg = OpenEqAccents.linkedColor(dark)
-        Surface(
+        GlassPanel(
           modifier = Modifier.fillMaxWidth(),
           shape = RoundedCornerShape(14.dp),
-          color = OpenEqAccents.linkedContainer(dark),
+          hue = EnergyHue.Emerald,
+          glow = { 0.6f },
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -380,9 +379,9 @@ fun AutoEqPanel(
           }
         }
       }
-      Button(onClick = onRunAutoEq, enabled = !running, modifier = Modifier.fillMaxWidth()) {
-        Icon(OpenEqIcons.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+      EnergyButton(onClick = onRunAutoEq, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+        Icon(OpenEqIcons.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
         Text(if (running) "Solving PEQ…" else "Run AutoEQ", maxLines = 1, softWrap = false)
       }
     }
@@ -403,7 +402,7 @@ internal fun LabeledSlider(
   val lo = if (range.start.isFinite()) range.start else 0f
   val hi = if (range.endInclusive.isFinite() && range.endInclusive > lo) range.endInclusive else lo + 1f
   val safeValue = if (value.isFinite()) value.coerceIn(lo, hi) else lo
-  Column {
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Row(
       Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -412,7 +411,7 @@ internal fun LabeledSlider(
       Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (onStepDown != null) {
-          androidx.compose.material3.TextButton(onClick = onStepDown, enabled = enabled) { Text("−") }
+          EnergyGhostButton(onClick = onStepDown, enabled = enabled) { Text("−") }
         }
         Text(
           text = valueText,
@@ -420,15 +419,16 @@ internal fun LabeledSlider(
           fontWeight = FontWeight.SemiBold,
         )
         if (onStepUp != null) {
-          androidx.compose.material3.TextButton(onClick = onStepUp, enabled = enabled) { Text("+") }
+          EnergyGhostButton(onClick = onStepUp, enabled = enabled) { Text("+") }
         }
       }
     }
-    Slider(
+    EnergySlider(
       value = safeValue,
       onValueChange = onChange,
       valueRange = lo..hi,
       enabled = enabled,
+      height = 42.dp,
     )
   }
 }

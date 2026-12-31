@@ -21,8 +21,8 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.appkit.onboarding.WaveMotionGraphic
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
@@ -106,23 +106,19 @@ fun OpenEqOnboardingScreen(
       )
     }
 
-  val scheme = MaterialTheme.colorScheme
-  Box(modifier.fillMaxSize().background(scheme.surface).openEqAmbientWash(theme.isDark)) {
-    // AppKit's scaffold paints an opaque background; clear that one role so the wash shows through.
-    MaterialTheme(
-      colorScheme = scheme.copy(background = Color.Transparent),
-      shapes = MaterialTheme.shapes,
-      typography = MaterialTheme.typography,
-    ) {
-      OnboardingFlowScaffold(
-        state = flowState,
-        onSkip = { latestOnComplete(ExperienceLevel.fromStorage(flowState.answers.selectedOption(LEVEL_STEP))) },
-        topBarTrailing = {
-          ExpressiveThemeToggleButton(mode = theme, onModeChange = onThemeChange)
-        },
+  OnboardingFlowScaffold(
+    state = flowState,
+    modifier = modifier.fillMaxSize(),
+    onSkip = { latestOnComplete(ExperienceLevel.fromStorage(flowState.answers.selectedOption(LEVEL_STEP))) },
+    topBarTrailing = {
+      EnergyThemeToggleButton(
+        mode = theme,
+        onModeChange = onThemeChange,
+        toLightLabel = "Switch to light theme",
+        toDarkLabel = "Switch to dark theme",
       )
-    }
-  }
+    },
+  )
 }
 
 @Preview(name = "Onboarding Phone Light", widthDp = 412, heightDp = 840)

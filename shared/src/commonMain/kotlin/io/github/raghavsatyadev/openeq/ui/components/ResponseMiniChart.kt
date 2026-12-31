@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -126,8 +130,21 @@ fun CurrentSoundCard(
   modifier: Modifier = Modifier,
   morphGeneration: Long = 0L,
 ) {
-  Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  val appHue = LocalAppEnergyHue.current
+  val time = rememberEnergyTime(morphGeneration)
+  GlassPanel(
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(24.dp),
+    hue = appHue,
+    glow = { 0.72f },
+  ) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .aurora(hue = { appHue }, shape = AuroraShape.HORIZON, time = time, gain = { 0.40f })
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       Text("Your sound: $name", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
       Text(
         "Above the line is louder, below is quieter.",

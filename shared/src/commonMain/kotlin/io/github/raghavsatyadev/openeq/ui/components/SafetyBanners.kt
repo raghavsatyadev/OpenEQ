@@ -16,16 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,12 +28,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.openeq.device.HardwareLinkState
 import io.github.raghavsatyadev.openeq.dsp.SafetyAssessment
 import io.github.raghavsatyadev.openeq.dsp.SafetyFinding
 import io.github.raghavsatyadev.openeq.dsp.SafetyLevel
 import io.github.raghavsatyadev.openeq.ui.PendingPushConfirmation
-import io.github.raghavsatyadev.openeq.ui.theme.OpenEqAccents
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
@@ -53,22 +54,22 @@ fun SafetyBanner(
   modifier: Modifier = Modifier,
 ) {
   if (!assessment.hasWarnings) return
-  val scheme = MaterialTheme.colorScheme
   val isDanger = assessment.level == SafetyLevel.Danger
-  val bg = if (isDanger) scheme.errorContainer else OpenEqAccents.cautionContainer(darkTheme)
-  val fg = if (isDanger) scheme.onErrorContainer else OpenEqAccents.cautionColor(darkTheme)
+  val hue = if (isDanger) EnergyHue.Coral else EnergyHue.Gold
+  val fg = if (darkTheme) hue.darkInk else hue.ink
   val primary =
     assessment.findings.firstOrNull { it.level == SafetyLevel.Danger } ?: assessment.findings.first()
   val extraCount = (assessment.findings.size - 1).coerceAtLeast(0)
   val canFix = assessment.findings.any { it.canAutoFixPreamp }
 
-  Surface(
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(18.dp),
-    color = bg,
+    shape = RoundedCornerShape(20.dp),
+    hue = hue,
+    glow = { 0.85f },
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -78,7 +79,7 @@ fun SafetyBanner(
         tint = fg,
         modifier = Modifier.size(20.dp),
       )
-      Column(modifier = Modifier.weight(1f)) {
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text = if (extraCount > 0) "${primary.title} (+$extraCount more)" else primary.title,
           style = MaterialTheme.typography.labelLarge,
@@ -88,11 +89,11 @@ fun SafetyBanner(
         Text(
           text = primary.detail,
           style = MaterialTheme.typography.bodySmall,
-          color = fg,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       if (canFix) {
-        FilledTonalButton(onClick = onApplySafePreamp) {
+        EnergySecondaryButton(onClick = onApplySafePreamp, hue = hue) {
           Text("Auto preamp", maxLines = 1, softWrap = false)
         }
       }
@@ -100,7 +101,7 @@ fun SafetyBanner(
   }
 }
 
-/** Blocking error-role dialog shown before pushing dangerous or experimental settings to a DAC/IEM. */
+/** Blocking safety dialog shown before pushing dangerous or experimental settings to a DAC/IEM. */
 @Composable
 fun DangerousPushDialog(
   pending: PendingPushConfirmation,
@@ -109,10 +110,12 @@ fun DangerousPushDialog(
   onConfirmAnyway: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
+  val dark = isDarkEnergy
   val canFixPreamp = pending.safety.findings.any { it.canAutoFixPreamp }
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onDismiss,
-    icon = { Icon(OpenEqIcons.Shield, contentDescription = null, tint = scheme.error) },
+    hue = EnergyHue.Coral,
+    icon = { Icon(OpenEqIcons.Shield, contentDescription = null, tint = if (dark) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink) },
     title = { Text("Hardware & Hearing Safety Warning") },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,21 +124,23 @@ fun DangerousPushDialog(
           style = MaterialTheme.typography.bodyMedium,
         )
         pending.safety.findings.forEach { finding ->
-          Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (finding.level == SafetyLevel.Danger) scheme.errorContainer else scheme.surfaceContainerHigh,
+          val fHue = if (finding.level == SafetyLevel.Danger) EnergyHue.Coral else EnergyHue.Gold
+          GlassPanel(
+            shape = RoundedCornerShape(14.dp),
+            hue = fHue,
+            glow = { 0.5f },
           ) {
-            Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
               Text(
                 text = finding.title,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = if (finding.level == SafetyLevel.Danger) scheme.onErrorContainer else scheme.onSurface,
+                color = if (dark) fHue.darkInk else fHue.ink,
               )
               Text(
                 text = finding.detail,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (finding.level == SafetyLevel.Danger) scheme.onErrorContainer else scheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
               )
             }
           }
@@ -153,30 +158,20 @@ fun DangerousPushDialog(
       }
     },
     confirmButton = {
-      val btnPad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        TextButton(
-          onClick = onDismiss,
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-        ) {
-          Text("Cancel", maxLines = 1, softWrap = false)
-        }
+        EnergyGhostButton(onClick = onDismiss) { Text("Cancel", maxLines = 1, softWrap = false) }
         Spacer(Modifier.weight(1f))
         if (canFixPreamp) {
-          FilledTonalButton(onClick = onApplySafePreampAndCancel, contentPadding = btnPad) {
+          EnergySecondaryButton(onClick = onApplySafePreampAndCancel) {
             Text("Fix preamp", maxLines = 1, softWrap = false)
           }
         }
         if (!pending.safety.hasHardBlock) {
-          Button(
-            onClick = onConfirmAnyway,
-            colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-            contentPadding = btnPad,
-          ) {
+          EnergyButton(onClick = onConfirmAnyway, hue = EnergyHue.Coral) {
             Text("Push", maxLines = 1, softWrap = false)
           }
         }
@@ -185,7 +180,7 @@ fun DangerousPushDialog(
   )
 }
 
-/** Compact Hardware Link Pill placed in the app header. */
+/** Compact Borealis Hardware Link Pill placed in the app header. */
 @Composable
 fun DeviceLinkPill(
   linkState: HardwareLinkState,
@@ -193,11 +188,16 @@ fun DeviceLinkPill(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val scheme = MaterialTheme.colorScheme
   val linked = linkState is HardwareLinkState.Connected || linkState is HardwareLinkState.Busy
   val connecting = linkState is HardwareLinkState.Connecting
-  val bg = if (linked) OpenEqAccents.linkedContainer(darkTheme) else scheme.surfaceContainerHigh
-  val fg = if (linked) OpenEqAccents.linkedColor(darkTheme) else scheme.onSurface
+  val failed = linkState is HardwareLinkState.Failed
+  val hue =
+    when {
+      linked -> EnergyHue.Emerald
+      failed -> EnergyHue.Coral
+      connecting -> EnergyHue.Aqua
+      else -> null
+    }
   val label =
     when (linkState) {
       is HardwareLinkState.Connected -> linkState.session.device.name
@@ -207,29 +207,22 @@ fun DeviceLinkPill(
       HardwareLinkState.Disconnected -> "Link DAC"
     }
 
-  Surface(
-    modifier = modifier.widthIn(max = 168.dp).minimumInteractiveComponentSize().clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick),
-    shape = RoundedCornerShape(999.dp),
-    color = bg,
+  EnergyBadge(
+    hue = hue,
+    modifier = modifier.widthIn(max = 168.dp).minimumInteractiveComponentSize().clip(CircleShape).clickable(onClick = onClick),
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      when {
-        linked -> Box(Modifier.size(8.dp).background(fg, CircleShape))
-        connecting -> CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = fg)
-        else -> Icon(OpenEqIcons.Usb, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-      }
-      Spacer(Modifier.width(6.dp))
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = fg,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+    when {
+      linked -> Box(Modifier.size(8.dp).background(if (darkTheme) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink, CircleShape))
+      connecting -> EnergyOpenRing(size = 14.dp, strokeWidth = 2.dp, hue = EnergyHue.Aqua)
+      else -> Icon(OpenEqIcons.Usb, contentDescription = null, modifier = Modifier.size(15.dp))
     }
+    Spacer(Modifier.width(2.dp))
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 

@@ -1,6 +1,5 @@
 package io.github.raghavsatyadev.openeq.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,16 +11,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,12 +21,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.openeq.data.LibraryCurve
 import io.github.raghavsatyadev.openeq.data.SavedProfile
 import io.github.raghavsatyadev.openeq.data.StorageState
@@ -68,6 +67,7 @@ fun LibraryScreen(
   modifier: Modifier = Modifier,
 ) {
   val scheme = MaterialTheme.colorScheme
+  val appHue = LocalAppEnergyHue.current
   val iems = curves.filter { !it.curve.isTarget }
   val targets = curves.filter { it.curve.isTarget }
   var pendingDeleteProfile by remember { mutableStateOf<SavedProfile?>(null) }
@@ -82,17 +82,17 @@ fun LibraryScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       if (storageState is StorageState.Unavailable) {
-        Surface(shape = RoundedCornerShape(20.dp), color = scheme.errorContainer) {
+        GlassPanel(shape = RoundedCornerShape(20.dp), hue = EnergyHue.Coral, glow = { 0.8f }) {
           Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Column(Modifier.weight(1f)) {
-              Text("Encrypted Library Unavailable", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onErrorContainer)
-              Text(storageState.message, style = MaterialTheme.typography.bodySmall, color = scheme.onErrorContainer)
+              Text("Encrypted Library Unavailable", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.error)
+              Text(storageState.message, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            FilledTonalButton(onClick = onRetryStorage) { Text("Retry") }
+            EnergySecondaryButton(onClick = onRetryStorage, hue = EnergyHue.Coral) { Text("Retry") }
           }
         }
       }
@@ -103,246 +103,219 @@ fun LibraryScreen(
         primarySave = true,
       )
 
-    // Saved Profiles
-    Text("Saved PEQ Profiles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    if (profiles.isEmpty()) {
-      Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
-        Text(
-          text = "No saved profiles yet. Tune an EQ in Studio or import an EqualizerAPO or Poweramp preset or an OpenEQ link.",
-          style = MaterialTheme.typography.bodyMedium,
-          color = scheme.onSurfaceVariant,
-          modifier = Modifier.fillMaxWidth().padding(18.dp),
-        )
-      }
-    } else {
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        profiles.forEachIndexed { idx, item ->
-          Surface(shape = segmentedItemShape(idx, profiles.size), color = scheme.surfaceContainerLow) {
-            Row(
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              IconButton(onClick = { onToggleFavorite(item.id, !item.favorite) }) {
-                Icon(
-                  imageVector = if (item.favorite) OpenEqIcons.Star else OpenEqIcons.StarOutline,
-                  contentDescription = "Favorite",
-                  tint = if (item.favorite) scheme.tertiary else scheme.onSurfaceVariant,
-                )
-              }
-              Column(Modifier.weight(1f)) {
-                Text(item.profile.name.ifBlank { "Untitled EQ" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                  text = "${item.profile.bands.size} bands · ${formatPrecise(item.profile.preamp)} dB · ${item.source.name}",
-                  style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                  color = scheme.onSurfaceVariant,
-                )
-              }
-              FilledTonalButton(onClick = { onLoadProfile(item) }) { Text("Load", maxLines = 1, softWrap = false) }
-              IconButton(onClick = { pendingDeleteProfile = item }) {
-                Icon(OpenEqIcons.Delete, contentDescription = "Delete profile")
+      // Saved Profiles
+      EnergySectionHeader(title = "Saved PEQ Profiles", hue = appHue)
+      if (profiles.isEmpty()) {
+        GlassPanel(shape = RoundedCornerShape(24.dp)) {
+          Text(
+            text = "No saved profiles yet. Tune an EQ in Studio or import an EqualizerAPO or Poweramp preset or an OpenEQ link.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+          )
+        }
+      } else {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          profiles.forEachIndexed { idx, item ->
+            GlassPanel(shape = segmentedItemShape(idx, profiles.size)) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                EnergyIconButton(onClick = { onToggleFavorite(item.id, !item.favorite) }) {
+                  Icon(
+                    imageVector = if (item.favorite) OpenEqIcons.Star else OpenEqIcons.StarOutline,
+                    contentDescription = "Favorite",
+                    tint = if (item.favorite) scheme.tertiary else scheme.onSurfaceVariant,
+                  )
+                }
+                Column(Modifier.weight(1f)) {
+                  Text(item.profile.name.ifBlank { "Untitled EQ" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                  Text(
+                    text = "${item.profile.bands.size} bands · ${formatPrecise(item.profile.preamp)} dB · ${item.source.name}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = scheme.onSurfaceVariant,
+                  )
+                }
+                EnergySecondaryButton(onClick = { onLoadProfile(item) }) { Text("Load", maxLines = 1, softWrap = false) }
+                EnergyIconButton(onClick = { pendingDeleteProfile = item }) {
+                  Icon(OpenEqIcons.Delete, contentDescription = "Delete profile")
+                }
               }
             }
           }
         }
       }
-    }
 
-    // IEM Curves
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = "IEM & Headphone Curves",
-        modifier = Modifier.weight(1f),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+      // IEM Curves
+      EnergySectionHeader(
+        title = "IEM & Headphone Curves",
+        hue = appHue,
+        trailing = {
+          EnergyGhostButton(onClick = onFindIem) { Text("Find your IEM", maxLines = 1, softWrap = false) }
+        },
       )
-      TextButton(onClick = onFindIem) { Text("Find your IEM", maxLines = 1, softWrap = false) }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      iems.forEachIndexed { idx, entry ->
-        val selected = entry.curve.displayName == selectedIem.displayName
-        val shape = segmentedItemShape(idx, iems.size)
-        Surface(
-          modifier =
-            Modifier.fillMaxWidth()
-              .clip(shape)
-              .then(if (!selected) Modifier.clickable(role = Role.Button) { onSelectIem(entry.curve) } else Modifier),
-          shape = shape,
-          color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
-        ) {
-          Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        iems.forEachIndexed { idx, entry ->
+          val selected = entry.curve.displayName == selectedIem.displayName
+          val shape = segmentedItemShape(idx, iems.size)
+          GlassPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = if (selected) scheme.surfaceContainer else scheme.surfaceContainerLow,
+            hue = if (selected) appHue else null,
+            glow = { if (selected) 0.72f else 0f },
+            onClick = if (!selected) ({ onSelectIem(entry.curve) }) else null,
           ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Text(
-                text = entry.curve.displayName,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-              )
-              Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                if (selected) {
-                  ActiveCurveBadge(
-                    containerColor = scheme.primary,
-                    contentColor = scheme.onPrimary,
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                  text = entry.curve.displayName,
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  color = scheme.onSurface,
+                )
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  if (selected) ActiveCurveBadge(hue = appHue)
+                  Text(
+                    text = entry.curve.category.ifBlank { "Imported FR" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                   )
                 }
-                Text(
-                  text = entry.curve.category.ifBlank { "Imported FR" },
-                  style = MaterialTheme.typography.bodySmall,
-                  color = if (selected) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
-                )
               }
-            }
-            if (entry.id != null) {
-              IconButton(onClick = { pendingDeleteCurve = entry }) {
-                Icon(
-                  imageVector = OpenEqIcons.Delete,
-                  contentDescription = "Delete curve",
-                  tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                )
+              if (entry.id != null) {
+                EnergyIconButton(onClick = { pendingDeleteCurve = entry }) {
+                  Icon(
+                    imageVector = OpenEqIcons.Delete,
+                    contentDescription = "Delete curve",
+                    tint = scheme.onSurfaceVariant,
+                  )
+                }
               }
-            }
-            if (!selected) {
-              FilledTonalButton(onClick = { onSelectIem(entry.curve) }) {
-                Text("Use", maxLines = 1, softWrap = false)
+              if (!selected) {
+                EnergySecondaryButton(onClick = { onSelectIem(entry.curve) }) {
+                  Text("Use", maxLines = 1, softWrap = false)
+                }
               }
             }
           }
         }
       }
-    }
 
-    // Target Curves
-    Text("Target Curves", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      targets.forEachIndexed { idx, entry ->
-        val selected = entry.curve.name == selectedTarget.name
-        val shape = segmentedItemShape(idx, targets.size)
-        Surface(
-          modifier =
-            Modifier.fillMaxWidth()
-              .clip(shape)
-              .then(if (!selected) Modifier.clickable(role = Role.Button) { onSelectTarget(entry.curve) } else Modifier),
-          shape = shape,
-          color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
-        ) {
-          Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+      // Target Curves
+      EnergySectionHeader(title = "Target Curves", hue = EnergyHue.Cobalt)
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        targets.forEachIndexed { idx, entry ->
+          val selected = entry.curve.name == selectedTarget.name
+          val shape = segmentedItemShape(idx, targets.size)
+          GlassPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = if (selected) scheme.surfaceContainer else scheme.surfaceContainerLow,
+            hue = if (selected) EnergyHue.Cobalt else null,
+            glow = { if (selected) 0.72f else 0f },
+            onClick = if (!selected) ({ onSelectTarget(entry.curve) }) else null,
           ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Text(
-                text = entry.curve.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
-              )
-              Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                if (selected) {
-                  ActiveCurveBadge(
-                    containerColor = scheme.secondary,
-                    contentColor = scheme.onSecondary,
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                  text = entry.curve.name,
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  color = scheme.onSurface,
+                )
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  if (selected) ActiveCurveBadge(hue = EnergyHue.Cobalt)
+                  Text(
+                    text = entry.curve.category,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                   )
                 }
-                Text(
-                  text = entry.curve.category,
-                  style = MaterialTheme.typography.bodySmall,
-                  color = if (selected) scheme.onSecondaryContainer.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
-                )
               }
-            }
-            if (!selected) {
-              FilledTonalButton(onClick = { onSelectTarget(entry.curve) }) {
-                Text("Target", maxLines = 1, softWrap = false)
+              if (!selected) {
+                EnergySecondaryButton(onClick = { onSelectTarget(entry.curve) }) {
+                  Text("Target", maxLines = 1, softWrap = false)
+                }
               }
             }
           }
         }
       }
-    }
     }
   }
 
   pendingDeleteProfile?.let { item ->
-    AlertDialog(
+    EnergyDialog(
       onDismissRequest = { pendingDeleteProfile = null },
+      hue = EnergyHue.Coral,
       title = { Text("Delete profile?") },
       text = { Text("Remove \"${item.profile.name.ifBlank { "Untitled EQ" }}\" from your encrypted library?") },
       confirmButton = {
-        Button(
+        EnergyButton(
           onClick = {
             onDeleteProfile(item.id)
             pendingDeleteProfile = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+          hue = EnergyHue.Coral,
         ) { Text("Delete") }
       },
-      dismissButton = { TextButton(onClick = { pendingDeleteProfile = null }) { Text("Cancel") } },
+      dismissButton = { EnergyGhostButton(onClick = { pendingDeleteProfile = null }) { Text("Cancel") } },
     )
   }
 
   pendingDeleteCurve?.let { entry ->
-    AlertDialog(
+    EnergyDialog(
       onDismissRequest = { pendingDeleteCurve = null },
+      hue = EnergyHue.Coral,
       title = { Text("Delete imported curve?") },
       text = { Text("Remove \"${entry.curve.displayName}\" from your library?") },
       confirmButton = {
-        Button(
+        EnergyButton(
           onClick = {
             entry.id?.let(onDeleteCurve)
             pendingDeleteCurve = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+          hue = EnergyHue.Coral,
         ) { Text("Delete") }
       },
-      dismissButton = { TextButton(onClick = { pendingDeleteCurve = null }) { Text("Cancel") } },
+      dismissButton = { EnergyGhostButton(onClick = { pendingDeleteCurve = null }) { Text("Cancel") } },
     )
   }
 }
 
 /** Compact non-interactive status badge marking the currently active IEM or Target curve. */
 @Composable
-private fun ActiveCurveBadge(
-  containerColor: Color,
-  contentColor: Color,
-) {
-  Surface(
-    shape = RoundedCornerShape(6.dp),
-    color = containerColor,
-    contentColor = contentColor,
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(
-        imageVector = OpenEqIcons.CheckCircle,
-        contentDescription = null,
-        modifier = Modifier.size(12.dp),
-      )
-      Text(
-        text = "Active",
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        softWrap = false,
-      )
-    }
+private fun ActiveCurveBadge(hue: EnergyHue) {
+  EnergyBadge(hue = hue, filled = true) {
+    Icon(
+      imageVector = OpenEqIcons.CheckCircle,
+      contentDescription = null,
+      modifier = Modifier.size(12.dp),
+    )
+    Text(
+      text = "Active",
+      style = MaterialTheme.typography.labelSmall,
+      fontWeight = FontWeight.SemiBold,
+      maxLines = 1,
+      softWrap = false,
+    )
   }
 }
 

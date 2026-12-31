@@ -6,17 +6,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +23,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySlider
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.EnergyVoiceEqualizer
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.openeq.audio.AudioDemoState
 import io.github.raghavsatyadev.openeq.audio.AudioSource
 import io.github.raghavsatyadev.openeq.ui.components.ActionPill
@@ -34,7 +37,7 @@ import io.github.raghavsatyadev.openeq.ui.components.ChoicePill
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqPreview
 
-/** Compact Audio Demo bar: Pink Noise, Sine Tone, Log Sweep, or local WAV with live A/B EQ bypass. */
+/** Compact Borealis Audio Demo bar: Pink Noise, Sine Tone, Log Sweep, or local WAV with live A/B EQ bypass. */
 @Composable
 fun AudioDemoCard(
   audioState: AudioDemoState,
@@ -54,9 +57,15 @@ fun AudioDemoCard(
 ) {
   val scheme = MaterialTheme.colorScheme
   val playing = audioState.playing
+  val appHue = LocalAppEnergyHue.current
 
-  Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  GlassPanel(
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(24.dp),
+    hue = if (audioState.clipping) EnergyHue.Coral else if (playing != null) appHue else null,
+    glow = { if (playing != null || audioState.clipping) 0.72f else 0f },
+  ) {
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -65,7 +74,7 @@ fun AudioDemoCard(
         Row(
           modifier = Modifier.weight(1f),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Icon(OpenEqIcons.GraphicEq, contentDescription = null, tint = scheme.primary)
           Column(Modifier.weight(1f)) {
@@ -90,13 +99,23 @@ fun AudioDemoCard(
             )
           }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Text("EQ", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-          Switch(checked = audioState.eqEnabled, onCheckedChange = onEqEnabledChange)
+          EnergySwitch(checked = audioState.eqEnabled, onCheckedChange = onEqEnabledChange)
           if (playing != null) {
-            IconButton(onClick = onStop) { Icon(OpenEqIcons.Stop, contentDescription = "Stop demo") }
+            EnergyIconButton(onClick = onStop) { Icon(OpenEqIcons.Stop, contentDescription = "Stop demo") }
           }
         }
+      }
+
+      if (playing != null) {
+        EnergyVoiceEqualizer(
+          active = true,
+          bars = 21,
+          amplitude = audioState.volume.toFloat().coerceIn(0.25f, 1f),
+          hue = if (audioState.eqEnabled) appHue else EnergyHue.Cobalt,
+          modifier = Modifier.fillMaxWidth().height(28.dp),
+        )
       }
 
       BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -141,7 +160,7 @@ fun AudioDemoCard(
               semanticsRole = Role.Checkbox,
             )
             if (canPickWav) {
-              FilledTonalIconButton(onClick = onPickWav) {
+              EnergyIconButton(onClick = onPickWav) {
                 Icon(
                   imageVector = OpenEqIcons.AudioFile,
                   contentDescription = "Change WAV file",
@@ -170,12 +189,13 @@ fun AudioDemoCard(
         )
       }
 
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(OpenEqIcons.VolumeUp, contentDescription = "Demo volume", tint = scheme.onSurfaceVariant)
-        Slider(
+        EnergySlider(
           value = audioState.volume.toFloat().coerceIn(0f, 1f),
           onValueChange = { onVolumeChange(it.toDouble()) },
           valueRange = 0f..1f,
+          height = 40.dp,
           modifier = Modifier.weight(1f),
         )
         Text(

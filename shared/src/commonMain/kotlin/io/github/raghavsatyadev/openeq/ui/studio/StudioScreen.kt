@@ -13,13 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +22,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergySegmentedRow
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.dsp.FilterType
 import io.github.raghavsatyadev.openeq.ui.StudioSection
@@ -148,13 +145,13 @@ fun StudioScreen(
   val controlsColumn: @Composable (Modifier) -> Unit = { colMod ->
     Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
       if (session != null) {
-        Button(
+        EnergyButton(
           onClick = onPushToDevice,
           enabled = !state.isDeviceBusy,
           modifier = Modifier.fillMaxWidth(),
         ) {
-          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(Modifier.width(8.dp))
           Text("Push to ${session.device.name}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
       }
@@ -278,22 +275,12 @@ private fun SectionSwitch(sections: List<StudioSection>, current: StudioSection,
     if (sections.size > 2 && maxWidth / LocalDensity.current.fontScale < 310.dp) {
       ChoicePillGrid(items = sections, columns = 2, selected = { it == current }, label = { it.label }, onSelect = onSelect)
     } else {
-      SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        sections.forEachIndexed { idx, sec ->
-          SegmentedButton(
-            selected = sec == current,
-            onClick = { onSelect(sec) },
-            shape = SegmentedButtonDefaults.itemShape(index = idx, count = sections.size),
-            icon = {
-              if (sections.size <= 2) {
-                SegmentedButtonDefaults.Icon(active = sec == current)
-              }
-            },
-          ) {
-            Text(sec.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-          }
-        }
-      }
+      EnergySegmentedRow(
+        options = sections.map { it.label },
+        selectedIndex = sections.indexOf(current).coerceAtLeast(0),
+        onSelect = { onSelect(sections[it]) },
+        modifier = Modifier.fillMaxWidth(),
+      )
     }
   }
 }

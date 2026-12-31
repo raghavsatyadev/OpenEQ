@@ -6,12 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,6 +15,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.formatCompact
@@ -44,7 +44,7 @@ fun EqReviewDialog(
   val after = review.after
   val newBands = remember(review) { after.bands.filter { it.isAudible } }
   val sameSound = remember(review) { newBands == before.bands.filter { it.isAudible } && after.preampDb == before.preampDb }
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onKeep,
     title = { Text(review.title) },
     text = {
@@ -67,14 +67,14 @@ fun EqReviewDialog(
           Text("$linkedDevice keeps its old EQ until you save this one to it.", style = MaterialTheme.typography.bodySmall)
         }
         if (showBands && newBands.isNotEmpty()) {
-          HorizontalDivider()
+          EnergyDivider()
           Text("Bands now in use: ${newBands.size}", style = MaterialTheme.typography.titleSmall)
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { newBands.forEach { BandRow(it) } }
         }
       }
     },
-    confirmButton = { Button(onClick = onKeep) { Text("Keep") } },
-    dismissButton = { if (!sameSound) TextButton(onClick = onUndo) { Text("Undo") } },
+    confirmButton = { EnergyButton(onClick = onKeep) { Text("Keep") } },
+    dismissButton = { if (!sameSound) EnergyGhostButton(onClick = onUndo) { Text("Undo") } },
   )
 }
 

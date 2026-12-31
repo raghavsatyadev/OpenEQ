@@ -1,57 +1,82 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package io.github.raghavsatyadev.openeq.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.energyDarkColorScheme
+import io.github.raghavsatyadev.appkit.energy.energyLightColorScheme
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.BrandPalette
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
 
 /**
- * Acoustic mastering desk & studio analyzer palette:
- * - Warm studio parchment light canvas (#FBF8F4) & rich acoustic dusk dark canvas (#191614).
- * - Studio Vermilion / Copper brand seed (#C84B2A light, #FF9E82 dark) for primary CTA & active nodes.
- * - Explicit Cobalt Reference secondary (#2A64C5 / #9CC0FF) for target curves.
- * - Warm Amber tertiary (#A6690B / #F6BA4F) for headroom caution.
- * - EQ curve, delta ribbon and page wash gradients live in [OpenEqGradients].
+ * Google AI-Era Borealis acoustic studio identity:
+ * - Pure OLED `#000000` night / `#FFFFFF` day canvas with quiet smoked/frost glass panels.
+ * - Signature Aqua hue (`EnergyHue.Aqua`) for precision acoustics, selection, and navigation.
+ * - Cobalt (`EnergyHue.Cobalt`) for AI Taste Tuner & reference target curves.
+ * - Gold (`EnergyHue.Gold`) for headroom/caution and Coral (`EnergyHue.Coral`) for clipping/danger.
  */
-val OpenEqPalette =
-  BrandPalette(
-    primaryLight = Color(0xFFC84B2A),
-    primaryDark = Color(0xFFFF9E82),
-    secondaryLight = Color(0xFF2A64C5),
-    secondaryDark = Color(0xFF9CC0FF),
-    tertiaryLight = Color(0xFFA6690B),
-    tertiaryDark = Color(0xFFF6BA4F),
-    errorLight = Color(0xFFBA1A1A),
-    errorDark = Color(0xFFFFB4AB),
-    surfaceLight = Color(0xFFFBF8F4),
-    surfaceDark = Color(0xFF191614),
-    inkLight = Color(0xFF1D1916),
-    inkDark = Color(0xFFEEE8E2),
+val OpenEqHue = EnergyHue.Aqua
+
+private val OpenEqDarkScheme =
+  energyDarkColorScheme(
+    hue = OpenEqHue,
+    secondary = EnergyHue.Cobalt,
+    tertiary = EnergyHue.Gold,
   )
 
-/** Semantic acoustic & hardware status tokens (explicitly authored for both light and dark). */
-object OpenEqAccents {
-  fun linkedColor(dark: Boolean): Color = if (dark) Color(0xFF7AD8A8) else Color(0xFF1F7A52)
-  fun linkedContainer(dark: Boolean): Color = if (dark) Color(0xFF1B3A2B) else Color(0xFFD9F3E6)
-  fun cautionColor(dark: Boolean): Color = if (dark) Color(0xFFF6BA4F) else Color(0xFF7A4600)
-  fun cautionContainer(dark: Boolean): Color = if (dark) Color(0xFF3A2B12) else Color(0xFFFFEED0)
-  fun targetCurve(dark: Boolean): Color = if (dark) Color(0xFF8BB8FF) else Color(0xFF245AB8)
-  fun measuredCurve(dark: Boolean): Color = if (dark) Color(0xFFCBC1B8) else Color(0xFF6B5F57)
+private val OpenEqLightScheme =
+  energyLightColorScheme(
+    hue = OpenEqHue,
+    secondary = EnergyHue.Cobalt,
+    tertiary = EnergyHue.Gold,
+  )
 
-  /** Solid stand-in for the Aurora curve gradient: legend dots and the R channel. */
-  fun eqCurve(dark: Boolean): Color = if (dark) Color(0xFFC48CB0) else Color(0xFFA9568C)
+val OpenEqPalette =
+  BrandPalette(
+    primaryLight = OpenEqHue.ink,
+    primaryDark = OpenEqHue.darkInk,
+    secondaryLight = EnergyHue.Cobalt.ink,
+    secondaryDark = EnergyHue.Cobalt.darkInk,
+    tertiaryLight = EnergyHue.Gold.ink,
+    tertiaryDark = EnergyHue.Gold.darkInk,
+    errorLight = EnergyHue.Coral.ink,
+    errorDark = EnergyHue.Coral.darkInk,
+    surfaceLight = Color.White,
+    surfaceDark = Color.Black,
+    inkLight = Color(0xFF0A0F15),
+    inkDark = Color(0xFFF3F6FA),
+  )
+
+/** Semantic acoustic & hardware status tokens aligned to Borealis hues. */
+object OpenEqAccents {
+  fun linkedColor(dark: Boolean): Color = if (dark) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink
+  fun linkedContainer(dark: Boolean): Color =
+    EnergyHue.Emerald.core.copy(alpha = if (dark) 0.16f else 0.12f)
+  fun cautionColor(dark: Boolean): Color = if (dark) EnergyHue.Gold.darkInk else EnergyHue.Gold.ink
+  fun cautionContainer(dark: Boolean): Color =
+    EnergyHue.Gold.core.copy(alpha = if (dark) 0.16f else 0.14f)
+  fun targetCurve(dark: Boolean): Color = if (dark) EnergyHue.Cobalt.darkInk else EnergyHue.Cobalt.ink
+  fun measuredCurve(dark: Boolean): Color = if (dark) Color(0xFFB5C0CE) else Color(0xFF566373)
+
+  /** Solid stand-in for the luminous EQ curve gradient: legend dots and R channel. */
+  fun eqCurve(dark: Boolean): Color = if (dark) EnergyHue.Aqua.darkInk else EnergyHue.Aqua.ink
 }
 
-/** Segmented grouped-list corner shapes (24dp outer, 4dp inner, 2dp gap per M3E). */
+/** Segmented grouped-list corner shapes (24dp outer, 6dp inner). */
 fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
   if (count <= 1) return RoundedCornerShape(24.dp)
   return when (index) {
-    0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-    else -> RoundedCornerShape(4.dp)
+    0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+    count - 1 -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    else -> RoundedCornerShape(6.dp)
   }
 }
 
@@ -60,7 +85,14 @@ fun OpenEqTheme(
   mode: AppThemeMode,
   content: @Composable () -> Unit,
 ) {
-  ExpressiveAppTheme(mode = mode, palette = OpenEqPalette, content = content)
+  val scheme = if (mode.isDark) OpenEqDarkScheme else OpenEqLightScheme
+  CompositionLocalProvider(LocalAppEnergyHue provides OpenEqHue) {
+    ExpressiveAppTheme(
+      mode = mode,
+      colorScheme = scheme,
+      content = content,
+    )
+  }
 }
 
 @Composable

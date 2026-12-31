@@ -11,21 +11,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,8 +49,17 @@ import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.appkit.motion.rememberFlyToTargetState
 import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
+import io.github.raghavsatyadev.appkit.energy.EnergyDockItem
+import io.github.raghavsatyadev.appkit.energy.EnergyFloatingDock
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyNavRail
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.openeq.data.ExperienceLevel
 import io.github.raghavsatyadev.openeq.dsp.Normalization
 import io.github.raghavsatyadev.openeq.dsp.NormalizeMode
@@ -277,7 +280,7 @@ fun OpenEqShell(
     label = "openeq-root-shell",
   ) { onboardingComplete ->
     if (!onboardingComplete) {
-      Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+      Box(Modifier.fillMaxSize()) {
         OpenEqOnboardingScreen(
           theme = state.theme,
           onThemeChange = actions.onThemeChange,
@@ -405,14 +408,44 @@ private fun MainChrome(
   onNavigate: (MainDestination) -> Unit,
   content: @Composable () -> Unit,
 ) {
+  val appHue = LocalAppEnergyHue.current
+  val destinations = MainDestination.entries
+  val selectedIndex = destinations.indexOf(active).coerceAtLeast(0)
+  val dockItems =
+    remember(destinations, appHue) {
+      destinations.map { dest ->
+        val hue =
+          when (dest) {
+            MainDestination.STUDIO -> appHue
+            MainDestination.DEVICES -> EnergyHue.Emerald
+            MainDestination.LIBRARY -> EnergyHue.Cobalt
+            MainDestination.SETTINGS -> EnergyHue.Violet
+          }
+        EnergyDockItem(
+          label = dest.label,
+          hue = hue,
+          icon = { _ ->
+            Icon(
+              imageVector = destIcon(dest),
+              contentDescription = dest.label,
+              modifier =
+                if (dest == MainDestination.LIBRARY) Modifier.flyTarget(OpenEqFlyKeys.LibraryTab, pulseScale = 0.08f)
+                else Modifier,
+            )
+          },
+        )
+      }
+    }
+
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val useRail = maxWidth >= 600.dp
+    val expandRail = maxWidth >= 960.dp
     val narrow = maxWidth < 400.dp
-    Scaffold(
-      snackbarHost = { SnackbarHost(snackbarHostState) },
+    EnergyScaffold(
+      snackbarHost = { EnergySnackbarHost(snackbarHostState) },
       topBar = {
         TopAppBar(
-          colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+          colors = energyTopBarColors(),
           title = {
             Text(
               text = "OpenEQ",
@@ -424,47 +457,49 @@ private fun MainChrome(
             )
           },
           actions = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 8.dp)) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.padding(end = 8.dp),
+            ) {
               DeviceLinkPill(
                 linkState = state.linkState,
                 darkTheme = state.theme.isDark,
                 onClick = { onNavigate(MainDestination.DEVICES) },
-                modifier = if (narrow) Modifier.widthIn(max = 120.dp) else Modifier,
+                modifier = if (narrow) Modifier.widthIn(max = 128.dp) else Modifier,
               )
-              ExpressiveThemeToggleButton(mode = state.theme, onModeChange = onThemeChange)
+              EnergyThemeToggleButton(
+                mode = state.theme,
+                onModeChange = onThemeChange,
+                toLightLabel = "Switch to light theme",
+                toDarkLabel = "Switch to dark theme",
+              )
             }
           },
         )
       },
       bottomBar = {
         if (!useRail) {
-          NavigationBar {
-            MainDestination.entries.forEach { dest ->
-              NavigationBarItem(
-                modifier = if (dest == MainDestination.LIBRARY) Modifier.flyTarget(OpenEqFlyKeys.LibraryTab, pulseScale = 0.08f) else Modifier,
-                selected = active == dest,
-                onClick = { onNavigate(dest) },
-                icon = { Icon(destIcon(dest), contentDescription = dest.label) },
-                label = { Text(dest.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-              )
-            }
+          Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
+            EnergyFloatingDock(
+              items = dockItems,
+              selectedIndex = selectedIndex,
+              onSelect = { onNavigate(destinations[it]) },
+              showLabels = true,
+            )
           }
         }
       },
     ) { padding ->
+      StageLight(hue = { dockItems[selectedIndex].hue }, gain = { 0.36f })
       Row(Modifier.fillMaxSize().padding(padding)) {
         if (useRail) {
-          NavigationRail(Modifier.fillMaxHeight()) {
-            MainDestination.entries.forEach { dest ->
-              NavigationRailItem(
-                modifier = if (dest == MainDestination.LIBRARY) Modifier.flyTarget(OpenEqFlyKeys.LibraryTab, pulseScale = 0.08f) else Modifier,
-                selected = active == dest,
-                onClick = { onNavigate(dest) },
-                icon = { Icon(destIcon(dest), contentDescription = dest.label) },
-                label = { Text(dest.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-              )
-            }
-          }
+          EnergyNavRail(
+            items = dockItems,
+            selectedIndex = selectedIndex,
+            onSelect = { onNavigate(destinations[it]) },
+            expanded = expandRail,
+          )
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
       }

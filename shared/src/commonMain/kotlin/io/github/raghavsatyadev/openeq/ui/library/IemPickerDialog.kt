@@ -13,16 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.openeq.data.IemEntry
 import io.github.raghavsatyadev.openeq.data.LibraryCurve
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
@@ -74,7 +72,7 @@ fun IemPickerDialog(
     }
   val modelCount = remember(database) { database.distinctBy { it.name }.size }
 
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onDismiss,
     title = { Text(request.deviceName?.let { "Which IEM is plugged into $it?" } ?: "Which IEM are you using?") },
     text = {
@@ -90,11 +88,11 @@ fun IemPickerDialog(
           style = MaterialTheme.typography.bodyMedium,
           color = scheme.onSurfaceVariant,
         )
-        OutlinedTextField(
+        EnergyTextField(
           value = query,
           onValueChange = { query = it },
           modifier = Modifier.fillMaxWidth(),
-          label = { Text(if (modelCount == 0) "Search IEMs" else "Search $modelCount IEMs") },
+          label = if (modelCount == 0) "Search IEMs" else "Search $modelCount IEMs",
           singleLine = true,
         )
         if (download?.failed == true) {
@@ -106,7 +104,7 @@ fun IemPickerDialog(
         }
         LazyColumn(
           modifier = Modifier.weight(1f, fill = false).heightIn(max = 320.dp),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           items(saved, key = { "saved ${it.id}" }) { entry ->
             IemRow(entry.curve.displayName, "In your library", selected = entry.curve.displayName == current?.displayName) {
@@ -123,15 +121,15 @@ fun IemPickerDialog(
             item { Text("No match. Import a measurement of your IEM.", style = MaterialTheme.typography.bodySmall) }
           }
         }
-        FilledTonalButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
-          Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        EnergySecondaryButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+          Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(Modifier.width(6.dp))
           Text("Import measurement", maxLines = 1, softWrap = false)
         }
       }
     },
-    confirmButton = { TextButton(onClick = onNotListed) { Text("Mine isn't listed") } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+    confirmButton = { EnergyGhostButton(onClick = onNotListed) { Text("Mine isn't listed") } },
+    dismissButton = { EnergyGhostButton(onClick = onDismiss) { Text("Not now") } },
   )
 }
 
@@ -144,11 +142,15 @@ private fun IemRow(
   onClick: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
+  val appHue = LocalAppEnergyHue.current
   val shape = RoundedCornerShape(16.dp)
-  Surface(
-    modifier = Modifier.fillMaxWidth().clip(shape).clickable(role = Role.Button, onClick = onClick),
+  GlassPanel(
+    modifier = Modifier.fillMaxWidth(),
     shape = shape,
-    color = if (selected) scheme.primaryContainer else scheme.surfaceContainerHighest,
+    color = if (selected) scheme.surfaceContainer else scheme.surfaceContainerHigh,
+    hue = if (selected) appHue else null,
+    glow = { if (selected) 0.7f else 0f },
+    onClick = onClick,
   ) {
     Row(
       Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -160,11 +162,11 @@ private fun IemRow(
         Text(
           text = note,
           style = MaterialTheme.typography.bodySmall,
-          color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+          color = scheme.onSurfaceVariant,
         )
       }
       if (selected) Icon(OpenEqIcons.CheckCircle, contentDescription = "Current", tint = scheme.primary)
-      if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+      if (loading) EnergyOpenRing(size = 20.dp, strokeWidth = 2.dp)
     }
   }
 }
@@ -176,21 +178,26 @@ fun CurrentIemRow(
   onChange: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
+    shape = RoundedCornerShape(20.dp),
   ) {
-    Column(Modifier.weight(1f)) {
-      Text("Your IEM", style = MaterialTheme.typography.labelMedium)
-      Text(
-        text = iem?.displayName ?: "Not chosen yet",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-      )
-    }
-    TextButton(onClick = onChange) {
-      Text(if (iem == null) "Choose IEM" else "Change IEM", maxLines = 1, softWrap = false)
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f)) {
+        Text("Your IEM", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+          text = iem?.displayName ?: "Not chosen yet",
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+        )
+      }
+      EnergyGhostButton(onClick = onChange) {
+        Text(if (iem == null) "Choose IEM" else "Change IEM", maxLines = 1, softWrap = false)
+      }
     }
   }
 }

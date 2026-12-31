@@ -15,18 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +30,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
 import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ConnectionType
@@ -125,16 +128,16 @@ fun DevicesScreen(
         HardwareControlsCard(session = session, onUpdateExtra = onUpdateExtra)
       }
     } else if (linkState is HardwareLinkState.Failed) {
-      Surface(shape = RoundedCornerShape(20.dp), color = scheme.errorContainer) {
+      GlassPanel(shape = RoundedCornerShape(20.dp), hue = EnergyHue.Coral, glow = { 0.8f }) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-          Icon(OpenEqIcons.Warning, contentDescription = null, tint = scheme.onErrorContainer)
-          Text(linkState.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onErrorContainer)
+          Icon(OpenEqIcons.Warning, contentDescription = null, tint = if (darkTheme) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink)
+          Text(linkState.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
         }
       }
     }
 
     // 2. Scan & Available Devices
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+    GlassPanel(shape = RoundedCornerShape(24.dp)) {
       Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text("USB & Bluetooth Devices", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -144,15 +147,14 @@ fun DevicesScreen(
         val btNeedsPerm =
           scan.statuses[ConnectionType.BLUETOOTH_BLE] is TransportStatus.PermissionNeeded ||
             scan.statuses[ConnectionType.BLUETOOTH_SPP] is TransportStatus.PermissionNeeded
-        val compactPad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          FilledTonalButton(onClick = onScanUsb, modifier = Modifier.weight(1f), contentPadding = compactPad) {
-            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          EnergyButton(onClick = onScanUsb, modifier = Modifier.weight(1f)) {
+            Icon(OpenEqIcons.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Scan USB", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
           }
-          OutlinedButton(onClick = onScanBle, modifier = Modifier.weight(1f), contentPadding = compactPad) {
-            Icon(OpenEqIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          EnergySecondaryButton(onClick = onScanBle, modifier = Modifier.weight(1f)) {
+            Icon(OpenEqIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(
               text = if (ConnectionType.BLUETOOTH_BLE in scan.scanning) "Scanning…" else "Scan BLE",
@@ -163,7 +165,7 @@ fun DevicesScreen(
           }
         }
         if (btNeedsPerm) {
-          FilledTonalButton(onClick = onRequestBtPermissions, modifier = Modifier.fillMaxWidth()) {
+          EnergySecondaryButton(onClick = onRequestBtPermissions, modifier = Modifier.fillMaxWidth()) {
             Text("Grant Bluetooth Permission", maxLines = 1, softWrap = false)
           }
         }
@@ -175,7 +177,7 @@ fun DevicesScreen(
             color = scheme.onSurfaceVariant,
           )
         } else {
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             scan.devices.forEachIndexed { idx, device ->
               val isThisConnecting =
                 connectingDevice != null &&
@@ -183,9 +185,11 @@ fun DevicesScreen(
               val isThisConnected =
                 session != null &&
                   (session.device.key == device.key || session.device.address == device.address)
-              Surface(
+              GlassPanel(
                 shape = segmentedItemShape(idx, scan.devices.size),
-                color = if (isThisConnected) OpenEqAccents.linkedContainer(darkTheme) else scheme.surfaceContainerHigh,
+                color = if (isThisConnected) scheme.surfaceContainer else scheme.surfaceContainerHigh,
+                hue = if (isThisConnected) EnergyHue.Emerald else null,
+                glow = { if (isThisConnected) 0.72f else 0f },
               ) {
                 Row(
                   modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -214,39 +218,24 @@ fun DevicesScreen(
                   }
                   when {
                     isThisConnecting -> {
-                      FilledTonalButton(onClick = {}, enabled = false) {
-                        CircularProgressIndicator(
-                          modifier = Modifier.size(16.dp),
-                          strokeWidth = 2.dp,
-                        )
+                      EnergySecondaryButton(onClick = {}, enabled = false) {
+                        EnergyOpenRing(size = 15.dp, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
                         Text("Linking…", maxLines = 1, softWrap = false)
                       }
                     }
                     isThisConnected -> {
-                      Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                      ) {
+                      EnergyBadge(hue = EnergyHue.Emerald) {
                         Icon(
                           imageVector = OpenEqIcons.CheckCircle,
                           contentDescription = null,
-                          tint = OpenEqAccents.linkedColor(darkTheme),
-                          modifier = Modifier.size(16.dp),
+                          modifier = Modifier.size(14.dp),
                         )
-                        Text(
-                          text = "Linked",
-                          style = MaterialTheme.typography.labelLarge,
-                          fontWeight = FontWeight.SemiBold,
-                          color = OpenEqAccents.linkedColor(darkTheme),
-                          maxLines = 1,
-                          softWrap = false,
-                        )
+                        Text("Linked", maxLines = 1, softWrap = false)
                       }
                     }
                     else -> {
-                      Button(
+                      EnergyButton(
                         onClick = { onConnectDevice(device) },
                         enabled = !isBusyOrConnecting,
                       ) { Text("Link", maxLines = 1, softWrap = false) }
@@ -261,7 +250,7 @@ fun DevicesScreen(
     }
 
     // 3. Network Streamers (WiiM / Luxsin X9)
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+    GlassPanel(shape = RoundedCornerShape(24.dp)) {
       Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Icon(OpenEqIcons.Lan, contentDescription = null, tint = scheme.secondary)
@@ -274,24 +263,23 @@ fun DevicesScreen(
           label = { it },
           onSelect = { networkModel = it },
         )
-        OutlinedTextField(
+        EnergyTextField(
           value = networkIp,
           onValueChange = { networkIp = it },
           modifier = Modifier.fillMaxWidth(),
-          label = { Text("Device IP address") },
-          placeholder = { Text("192.168.1.50") },
+          label = "Device IP address",
+          placeholder = "192.168.1.50",
           singleLine = true,
-          shape = RoundedCornerShape(16.dp),
         )
         val lanNeedsPerm = scan.statuses[ConnectionType.NETWORK] is TransportStatus.PermissionNeeded
         val isLanConnecting = connectingDevice?.connection == ConnectionType.NETWORK
-        FilledTonalButton(
+        EnergySecondaryButton(
           onClick = { onConnectNetwork(networkIp.trim(), networkModel) },
           enabled = networkIp.isNotBlank() && !isBusyOrConnecting,
           modifier = Modifier.fillMaxWidth(),
         ) {
           if (isLanConnecting) {
-            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            EnergyOpenRing(size = 15.dp, strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
             Text("Linking…", maxLines = 1, softWrap = false)
           } else {
@@ -299,7 +287,7 @@ fun DevicesScreen(
           }
         }
         if (lanNeedsPerm) {
-          OutlinedButton(onClick = onRequestLocalNetworkPermission, modifier = Modifier.fillMaxWidth()) {
+          EnergyGhostButton(onClick = onRequestLocalNetworkPermission, modifier = Modifier.fillMaxWidth()) {
             Text("Grant Local Network", maxLines = 1, softWrap = false)
           }
         }
@@ -315,22 +303,21 @@ fun DevicesScreen(
 
   // Model picker dialog for ambiguous Bluetooth SPP ports
   if (pendingModelPicker != null) {
-    AlertDialog(
+    EnergyDialog(
       onDismissRequest = onDismissModelPicker,
       title = { Text("Choose device model") },
       text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text("Select the exact model for ${pendingModelPicker.name}:", style = MaterialTheme.typography.bodySmall)
           pendingModelPicker.candidates.forEach { candidate ->
-            FilledTonalButton(
+            EnergySecondaryButton(
               onClick = { onPickModel(pendingModelPicker, candidate) },
               modifier = Modifier.fillMaxWidth(),
             ) { Text(candidate) }
           }
         }
       },
-      confirmButton = {},
-      dismissButton = { TextButton(onClick = onDismissModelPicker) { Text("Cancel") } },
+      confirmButton = { EnergyGhostButton(onClick = onDismissModelPicker) { Text("Cancel") } },
     )
   }
 }
@@ -350,9 +337,19 @@ private fun ConnectedDeviceCard(
   onChangeIem: () -> Unit,
 ) {
   val scheme = MaterialTheme.colorScheme
-  val actionPad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-  Surface(shape = RoundedCornerShape(28.dp), color = OpenEqAccents.linkedContainer(darkTheme)) {
-    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+  val linkedTime = rememberEnergyTime(session.device.key)
+  GlassPanel(
+    shape = RoundedCornerShape(28.dp),
+    hue = EnergyHue.Emerald,
+    glow = { 0.85f },
+  ) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .aurora(hue = { EnergyHue.Emerald }, shape = AuroraShape.HORIZON, time = linkedTime, gain = { 0.45f })
+        .padding(18.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
           Text(
@@ -370,11 +367,11 @@ private fun ConnectedDeviceCard(
             if (session.disconnectsOnSave) add("Restarts on save")
             if (busyAction != null) add("$busyAction…")
           }.joinToString(" · ")
-          Text(meta, style = MaterialTheme.typography.bodySmall, color = scheme.onSurface)
+          Text(meta, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
-        OutlinedButton(onClick = onDisconnect) {
-          Icon(OpenEqIcons.LinkOff, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        EnergySecondaryButton(onClick = onDisconnect) {
+          Icon(OpenEqIcons.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(Modifier.width(6.dp))
           Text("Unlink", maxLines = 1, softWrap = false)
         }
       }
@@ -409,19 +406,19 @@ private fun ConnectedDeviceCard(
       val canRead = session.constraints.supportsRead
       val hasBackup = session.initialBands != null
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onPush, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
-          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        EnergyButton(onClick = onPush, enabled = busyAction == null, hue = EnergyHue.Emerald, modifier = Modifier.weight(1f)) {
+          Icon(OpenEqIcons.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.width(6.dp))
           Text("Push EQ", maxLines = 1, softWrap = false)
         }
         if (canRead) {
-          FilledTonalButton(onClick = onPull, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
-            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          EnergySecondaryButton(onClick = onPull, enabled = busyAction == null, modifier = Modifier.weight(1f)) {
+            Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Pull EQ", maxLines = 1, softWrap = false)
           }
         } else if (!hasBackup) {
-          OutlinedButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
+          EnergySecondaryButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f)) {
             Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }
@@ -429,13 +426,13 @@ private fun ConnectedDeviceCard(
       if (canRead || hasBackup) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           if (hasBackup) {
-            OutlinedButton(onClick = onRestoreOriginal, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
-              Icon(OpenEqIcons.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            EnergySecondaryButton(onClick = onRestoreOriginal, enabled = busyAction == null, modifier = Modifier.weight(1f)) {
+              Icon(OpenEqIcons.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(Modifier.width(6.dp))
               Text("Restore", maxLines = 1, softWrap = false)
             }
           }
-          OutlinedButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f), contentPadding = actionPad) {
+          EnergySecondaryButton(onClick = onResetFlat, enabled = busyAction == null, modifier = Modifier.weight(1f)) {
             Text("Clear EQ", maxLines = 1, softWrap = false)
           }
         }

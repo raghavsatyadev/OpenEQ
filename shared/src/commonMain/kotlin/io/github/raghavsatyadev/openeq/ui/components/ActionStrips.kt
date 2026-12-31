@@ -2,24 +2,17 @@ package io.github.raghavsatyadev.openeq.ui.components
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,16 +26,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
 import io.github.raghavsatyadev.appkit.motion.flySource
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
 
-/**
- * Centered Material 3 Expressive selectable pill designed for equal-width multi-column rows and
- * 2/3-column grids (where stock [androidx.compose.material3.FilterChip] left-aligns content and
- * reserves 32.dp fixed horizontal padding). Preserves full 48.dp interactive touch height via
- * Material 3 [Surface].
- */
+/** Centered Borealis AI-Era selectable pill for equal-width multi-column rows and grids. */
 @Composable
 fun ChoicePill(
   label: String,
@@ -52,50 +42,28 @@ fun ChoicePill(
   leadingIcon: ImageVector? = null,
   semanticsRole: Role = Role.RadioButton,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val shape = RoundedCornerShape(12.dp)
-  val container = if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh
-  val content = if (selected) scheme.onSecondaryContainer else scheme.onSurface
-
-  Surface(
-    selected = selected,
+  EnergyChip(
     onClick = onClick,
-    modifier = modifier.defaultMinSize(minHeight = 34.dp).semantics { role = semanticsRole },
-    shape = shape,
-    color = container,
-    contentColor = content,
-    border = filterChipEdge(selected),
+    selected = selected,
+    modifier = modifier.semantics { role = semanticsRole },
+    leadingIcon =
+      leadingIcon?.let { icon ->
+        { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(15.dp)) }
+      },
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-      horizontalArrangement = Arrangement.Center,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (leadingIcon != null) {
-        Icon(
-          imageVector = leadingIcon,
-          contentDescription = null,
-          modifier = Modifier.size(15.dp),
-        )
-        Spacer(Modifier.width(4.dp))
-      }
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-      )
-    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis,
+      textAlign = TextAlign.Center,
+    )
   }
 }
 
-/**
- * Action pill (non-toggle sibling to [ChoicePill], e.g. "WAV" picker in the single-row Audio Demo
- * strip) so mixed toggle + action rows align cleanly in height, padding, and typography.
- */
+/** Action pill (non-toggle sibling to [ChoicePill]) using quiet smoked/frost glass. */
 @Composable
 fun ActionPill(
   label: String,
@@ -103,48 +71,35 @@ fun ActionPill(
   modifier: Modifier = Modifier,
   leadingIcon: ImageVector? = null,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val shape = RoundedCornerShape(12.dp)
-  Surface(
+  EnergyChip(
     onClick = onClick,
-    modifier = modifier.defaultMinSize(minHeight = 34.dp),
-    shape = shape,
-    color = scheme.surfaceContainerHigh,
-    contentColor = scheme.onSurface,
-    border = filterChipEdge(false),
+    selected = false,
+    modifier = modifier,
+    leadingIcon =
+      leadingIcon?.let { icon ->
+        {
+          Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(15.dp),
+            tint = MaterialTheme.colorScheme.primary,
+          )
+        }
+      },
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-      horizontalArrangement = Arrangement.Center,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (leadingIcon != null) {
-        Icon(
-          imageVector = leadingIcon,
-          contentDescription = null,
-          modifier = Modifier.size(15.dp),
-          tint = scheme.primary,
-        )
-        Spacer(Modifier.width(4.dp))
-      }
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-      )
-    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = FontWeight.Medium,
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis,
+      textAlign = TextAlign.Center,
+    )
   }
 }
 
-/**
- * Multi-column grid of [ChoicePill]s that keeps every row full-width and symmetrical (2 or 3 per
- * row, never 1 chip stranded per row). Steps down column count cleanly at narrow widths or large
- * accessibility font scales.
- */
+/** Multi-column grid of [ChoicePill]s that keeps every row full-width and symmetrical. */
 @Composable
 fun <T> ChoicePillGrid(
   items: List<T>,
@@ -181,7 +136,7 @@ fun <T> ChoicePillGrid(
     } else {
       Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         items.chunked(cols).forEach { rowItems ->
           Row(
@@ -204,10 +159,7 @@ fun <T> ChoicePillGrid(
   }
 }
 
-/**
- * Symmetrical single-row Save / Import / Export bar used in Studio and Library so the 3 sibling
- * actions always stay aligned on one row instead of orphaning Export onto a second line.
- */
+/** Symmetrical single-row Save / Import / Export bar in smoked glass (primary Save on Library). */
 @Composable
 fun ProfileActionsRow(
   onSave: () -> Unit,
@@ -218,7 +170,6 @@ fun ProfileActionsRow(
 ) {
   BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     val showIcons = (maxWidth / LocalDensity.current.fontScale.coerceAtLeast(1f)) >= 295.dp
-    val pad = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -226,18 +177,18 @@ fun ProfileActionsRow(
     ) {
       val saveMod = Modifier.weight(1f).flySource(OpenEqFlyKeys.SaveAction)
       if (primarySave) {
-        Button(onClick = onSave, modifier = saveMod, contentPadding = pad) {
+        EnergyButton(onClick = onSave, modifier = saveMod) {
           ProfileActionLabel(OpenEqIcons.Save, "Save", showIcons)
         }
       } else {
-        FilledTonalButton(onClick = onSave, modifier = saveMod, contentPadding = pad) {
+        EnergySecondaryButton(onClick = onSave, modifier = saveMod) {
           ProfileActionLabel(OpenEqIcons.Save, "Save", showIcons)
         }
       }
-      FilledTonalButton(onClick = onImport, modifier = Modifier.weight(1f), contentPadding = pad) {
+      EnergySecondaryButton(onClick = onImport, modifier = Modifier.weight(1f)) {
         ProfileActionLabel(OpenEqIcons.FileOpen, "Import", showIcons)
       }
-      FilledTonalButton(onClick = onExport, modifier = Modifier.weight(1f), contentPadding = pad) {
+      EnergySecondaryButton(onClick = onExport, modifier = Modifier.weight(1f)) {
         ProfileActionLabel(OpenEqIcons.Share, "Export", showIcons)
       }
     }
@@ -247,8 +198,8 @@ fun ProfileActionsRow(
 @Composable
 private fun ProfileActionLabel(icon: ImageVector, text: String, showIcon: Boolean) {
   if (showIcon) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-    Spacer(Modifier.width(6.dp))
+    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+    Spacer(Modifier.width(5.dp))
   }
   Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 }

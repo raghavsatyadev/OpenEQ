@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.openeq.data.DeviceHistoryEntity
 import io.github.raghavsatyadev.openeq.device.ConnectionType
 import io.github.raghavsatyadev.openeq.ui.theme.OpenEqIcons
@@ -24,11 +25,15 @@ import io.github.raghavsatyadev.openeq.ui.theme.segmentedItemShape
 internal fun RecentHardware(history: List<DeviceHistoryEntity>) {
   val scheme = MaterialTheme.colorScheme
   val shown = history.take(6)
-  Text("Recent Hardware", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+  EnergySectionHeader(title = "Recent Hardware", hue = EnergyHue.Emerald)
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     shown.forEachIndexed { idx, h ->
-      Surface(shape = segmentedItemShape(idx, shown.size), color = scheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      GlassPanel(shape = segmentedItemShape(idx, shown.size)) {
+        Row(
+          Modifier.fillMaxWidth().padding(14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
           Icon(OpenEqIcons.History, contentDescription = null, tint = scheme.onSurfaceVariant)
           Column(Modifier.weight(1f)) {
             Text(h.name, style = MaterialTheme.typography.titleSmall)

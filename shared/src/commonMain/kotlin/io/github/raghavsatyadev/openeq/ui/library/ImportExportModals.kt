@@ -17,16 +17,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +33,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.alexzhirkevich.qrose.options.QrErrorCorrectionLevel
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.EqFormatCodec
 import io.github.raghavsatyadev.openeq.dsp.EqProfile
@@ -76,7 +75,7 @@ fun ExportProfileDialog(
     }
   val fileSlug = profile.name.ifBlank { "openeq" }.lowercase().replace(Regex("[^a-z0-9]+"), "-")
 
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onDismiss,
     title = { Text("Export & Share EQ") },
     text = {
@@ -94,7 +93,7 @@ fun ExportProfileDialog(
         if (format == ExportFormat.SHARE_QR) {
           ShareQrCode(payload)
         }
-        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        GlassPanel(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
           Text(
             text = payload,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -104,27 +103,23 @@ fun ExportProfileDialog(
       }
     },
     confirmButton = {
-      val btnPad = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        TextButton(
-          onClick = onDismiss,
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-        ) {
+        EnergyGhostButton(onClick = onDismiss) {
           Text("Close", maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
         if (canSaveFile) {
-          FilledTonalButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }, contentPadding = btnPad) {
+          EnergySecondaryButton(onClick = { onSaveFile("$fileSlug.${format.ext}", payload) }) {
             Icon(OpenEqIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(5.dp))
             Text("Save", maxLines = 1, softWrap = false)
           }
         }
-        Button(onClick = { onCopy(payload) }, contentPadding = btnPad) {
+        EnergyButton(onClick = { onCopy(payload) }) {
           Icon(OpenEqIcons.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.width(5.dp))
           Text("Copy", maxLines = 1, softWrap = false)
@@ -180,7 +175,7 @@ private fun ShareQrDarkPreview() = ShareQrPreview(dark = true)
 
 @Composable
 private fun ShareQrPreview(dark: Boolean) = OpenEqPreview(dark = dark) {
-  Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+  GlassPanel(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
     val bands = List(15) { EqBand(FilterType.PK, 40.0 * (it + 1) * (it + 1), 1.5 - it % 4, 1.41) }
     ShareQrCode(EqFormatCodec.toShareLink(EqProfile("Warm evening", -3.2, bands)))
   }
@@ -197,7 +192,7 @@ fun ImportContentDialog(
   var name by remember { mutableStateOf("") }
   var rawText by remember { mutableStateOf("") }
 
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onDismiss,
     title = { Text("Import EQ or FR Curve") },
     text = {
@@ -208,33 +203,35 @@ fun ImportContentDialog(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (canPickFile) {
-          FilledTonalButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) {
-            Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+          EnergySecondaryButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) {
+            Icon(OpenEqIcons.FileOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
             Text("Pick file from device", maxLines = 1, softWrap = false)
           }
         }
-        OutlinedTextField(
+        EnergyTextField(
           value = name,
           onValueChange = { name = it },
           modifier = Modifier.fillMaxWidth(),
-          label = { Text("Name (optional)") },
+          label = "Name (optional)",
           singleLine = true,
         )
-        OutlinedTextField(
+        EnergyTextField(
           value = rawText,
           onValueChange = { rawText = it },
           modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 200.dp),
-          label = { Text("Paste EQ or FR text") },
+          label = "Paste EQ or FR text",
+          singleLine = false,
+          maxLines = 8,
         )
       }
     },
     confirmButton = {
-      Button(
+      EnergyButton(
         onClick = { onImportText(rawText, name.ifBlank { "Imported" }) },
         enabled = rawText.isNotBlank(),
       ) { Text("Import") }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    dismissButton = { EnergyGhostButton(onClick = onDismiss) { Text("Cancel") } },
   )
 }

@@ -39,6 +39,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.openeq.ai.OfflineTasteEngine
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
@@ -303,24 +307,24 @@ fun SaveProfileNameDialog(
   onDismiss: () -> Unit,
 ) {
   var draftName by remember(initialName) { mutableStateOf(initialName) }
-  AlertDialog(
+  EnergyDialog(
     onDismissRequest = onDismiss,
     title = { Text("Save EQ Profile") },
     text = {
-      OutlinedTextField(
+      EnergyTextField(
         value = draftName,
         onValueChange = { draftName = it },
-        label = { Text("Profile name") },
+        label = "Profile name",
         singleLine = true,
       )
     },
     confirmButton = {
-      Button(
+      EnergyButton(
         onClick = { onConfirm(draftName) },
         enabled = draftName.isNotBlank(),
       ) { Text("Save") }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    dismissButton = { EnergyGhostButton(onClick = onDismiss) { Text("Cancel") } },
   )
 }
 

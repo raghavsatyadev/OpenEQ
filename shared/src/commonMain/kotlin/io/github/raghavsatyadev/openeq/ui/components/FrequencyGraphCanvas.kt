@@ -19,10 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,9 +46,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.appkit.motion.flyTarget
-import io.github.raghavsatyadev.appkit.theme.ui.assistChipEdge
-import io.github.raghavsatyadev.appkit.theme.ui.filterChipEdge
 import io.github.raghavsatyadev.openeq.dsp.BiquadMath
 import io.github.raghavsatyadev.openeq.dsp.EqBand
 import io.github.raghavsatyadev.openeq.dsp.FrCurve
@@ -167,13 +168,23 @@ fun FrequencyGraphCard(
       fontFeatureSettings = "tnum",
     )
 
-  Surface(
+  val appHue = LocalAppEnergyHue.current
+  val graphTime = rememberEnergyTime(morphGeneration)
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(24.dp),
-    color = scheme.surfaceContainerLow,
+    hue = appHue,
+    glow = { 0.72f },
   ) {
     val pad = if (compact) 10.dp else 14.dp
-    Column(modifier = Modifier.padding(vertical = pad), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .aurora(hue = { appHue }, shape = AuroraShape.HORIZON, time = graphTime, gain = { 0.36f })
+          .padding(vertical = pad),
+      verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+    ) {
       Column(Modifier.fillMaxWidth().padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text = iem.displayName,
@@ -202,8 +213,12 @@ fun FrequencyGraphCard(
         if (iem.left != null && iem.right != null) {
           GraphChip("L/R", showChannelsLR, targetColor) { onToggleOverlay(null, null, null, null, !showChannelsLR) }
         }
-        AssistChip(onClick = onCycleNormalization, border = assistChipEdge(), label = { Text("Norm", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
-        AssistChip(onClick = onOpenCurvePicker, border = assistChipEdge(), label = { Text("Curves", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) })
+        EnergyChip(onClick = onCycleNormalization, selected = false) {
+          Text("Norm", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+        }
+        EnergyChip(onClick = onOpenCurvePicker, selected = false) {
+          Text("Curves", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+        }
       }
 
       Box(
@@ -384,17 +399,17 @@ fun FrequencyGraphCard(
 
 @Composable
 private fun GraphChip(label: String, selected: Boolean, dot: Color, onClick: () -> Unit) {
-  FilterChip(
+  EnergyChip(
     selected = selected,
     onClick = onClick,
-    border = filterChipEdge(selected),
-    label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
     leadingIcon = {
       Canvas(Modifier.size(8.dp)) {
         drawCircle(color = if (selected) dot else dot.copy(alpha = 0.35f), radius = 4.dp.toPx())
       }
     },
-  )
+  ) {
+    Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+  }
 }
 
 @Preview(name = "Graph Light", widthDp = 412, heightDp = 340)

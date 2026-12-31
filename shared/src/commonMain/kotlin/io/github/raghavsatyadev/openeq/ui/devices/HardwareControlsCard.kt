@@ -7,14 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.openeq.device.ConnectedDeviceSession
 import io.github.raghavsatyadev.openeq.device.ExtraChange
 import io.github.raghavsatyadev.openeq.dsp.roundTo
@@ -30,28 +32,32 @@ internal fun HardwareControlsCard(
   val scheme = MaterialTheme.colorScheme
   val support = session.extrasSupport
   val state = session.extras
-  Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow) {
+  GlassPanel(shape = RoundedCornerShape(24.dp)) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text("DAC Hardware Controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-      if (state.batteryPct != null) {
-        Text("Battery: ${state.batteryPct}%", style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text("DAC Hardware Controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (state.batteryPct != null) {
+          EnergyBadge(hue = EnergyHue.Emerald) {
+            Text("${state.batteryPct}%", style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"))
+          }
+        }
       }
       if (support.eqEnabled) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
           Text("Hardware EQ Enabled", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.eqEnabled ?: true, onCheckedChange = { onUpdateExtra(ExtraChange.EqEnabled(it)) })
+          EnergySwitch(checked = state.eqEnabled ?: true, onCheckedChange = { onUpdateExtra(ExtraChange.EqEnabled(it)) })
         }
       }
       if (support.gainMode) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
           Text("High Gain Mode", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.gainMode ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.GainMode(it)) })
+          EnergySwitch(checked = state.gainMode ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.GainMode(it)) })
         }
       }
       if (support.denoise) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
           Text("Microphone Denoise", style = MaterialTheme.typography.bodyMedium)
-          Switch(checked = state.denoise ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.Denoise(it)) })
+          EnergySwitch(checked = state.denoise ?: false, onCheckedChange = { onUpdateExtra(ExtraChange.Denoise(it)) })
         }
       }
       if (support.dacFilters.isNotEmpty()) {

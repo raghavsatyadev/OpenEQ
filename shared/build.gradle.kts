@@ -57,6 +57,7 @@ kotlin {
       implementation(libs.ktor.client.cio)
       api(appkit.bundles.appkit.theme)
       api(appkit.bundles.appkit.ui)
+      api(appkit.bundles.appkit.energy)
       api(appkit.bundles.appkit.diagnostics)
       // api: the Android shell binds the GitHub updater (Dev/Git) or the no-op (Prod).
       api(appkit.bundles.appkit.updater.play.clean)

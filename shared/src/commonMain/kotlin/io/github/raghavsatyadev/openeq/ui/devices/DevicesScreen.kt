@@ -341,13 +341,10 @@ private fun ConnectedDeviceCard(
   GlassPanel(
     shape = RoundedCornerShape(28.dp),
     hue = EnergyHue.Emerald,
-    glow = { 0.85f },
+    glow = { 0.55f },
   ) {
     Column(
-      Modifier
-        .fillMaxWidth()
-        .aurora(hue = { EnergyHue.Emerald }, shape = AuroraShape.HORIZON, time = linkedTime, gain = { 0.45f })
-        .padding(18.dp),
+      Modifier.fillMaxWidth().padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

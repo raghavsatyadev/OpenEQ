@@ -136,13 +136,10 @@ fun CurrentSoundCard(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(24.dp),
     hue = appHue,
-    glow = { 0.72f },
+    glow = { 0.48f },
   ) {
     Column(
-      Modifier
-        .fillMaxWidth()
-        .aurora(hue = { appHue }, shape = AuroraShape.HORIZON, time = time, gain = { 0.40f })
-        .padding(16.dp),
+      Modifier.fillMaxWidth().padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Text("Your sound: $name", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

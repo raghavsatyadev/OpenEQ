@@ -174,15 +174,11 @@ fun FrequencyGraphCard(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(24.dp),
     hue = appHue,
-    glow = { 0.72f },
+    glow = { 0.48f },
   ) {
     val pad = if (compact) 10.dp else 14.dp
     Column(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .aurora(hue = { appHue }, shape = AuroraShape.HORIZON, time = graphTime, gain = { 0.36f })
-          .padding(vertical = pad),
+      modifier = Modifier.fillMaxWidth().padding(vertical = pad),
       verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
     ) {
       Column(Modifier.fillMaxWidth().padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(2.dp)) {

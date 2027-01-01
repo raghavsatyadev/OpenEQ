@@ -237,13 +237,11 @@ fun SettingsScreen(
       }
 
       // 6. Related apps (AppKit Borealis)
-      GlassPanel(shape = RoundedCornerShape(24.dp)) {
-        RelatedAppsSection(
-          apps = listOfNotNull(EcosystemApps.OpenPlayer, EcosystemApps.ReleaseDeck.takeIf { updates.isEnabled }),
-          modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-          onOpenApp = onOpenRelatedApp,
-        )
-      }
+      RelatedAppsSection(
+        apps = listOfNotNull(EcosystemApps.OpenPlayer, EcosystemApps.ReleaseDeck.takeIf { updates.isEnabled }),
+        modifier = Modifier.fillMaxWidth(),
+        onOpenApp = onOpenRelatedApp,
+      )
     }
   }
 }

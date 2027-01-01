@@ -110,13 +110,10 @@ fun TasteTunerPanel(
     GlassPanel(
       shape = RoundedCornerShape(24.dp),
       hue = aiHue,
-      glow = { if (busy) 1f else 0.72f },
+      glow = { if (busy) 0.72f else 0.48f },
     ) {
       Column(
-        Modifier
-          .fillMaxWidth()
-          .aurora(hue = { aiHue }, shape = AuroraShape.HORIZON, time = aiTime, gain = { if (busy) 0.75f else 0.42f })
-          .padding(16.dp),
+        Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Row(
